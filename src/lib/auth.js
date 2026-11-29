@@ -303,7 +303,7 @@ export async function signUpWithCredentials({
   email,
   password,
   fullName,
-  role = 'chw',
+  role,
   languagePref = 'en',
   phone = '',
   village = ''
@@ -314,8 +314,8 @@ export async function signUpWithCredentials({
     throw new Error('Password must be at least 8 characters long.');
   }
 
-  const allowedStaffRoles = new Set(['chw', 'doctor', 'supervisor']);
-  if (role !== 'patient' && !allowedStaffRoles.has(role)) {
+  const allowedRoles = new Set(['chw', 'doctor', 'supervisor', 'patient']);
+  if (!allowedRoles.has(role)) {
     throw new Error('This account type cannot be created through public registration.');
   }
   const assignedRole = role;
@@ -361,9 +361,7 @@ export async function signUpWithCredentials({
     return {
       user: data.user,
       status: initialStatus,
-      message: initialStatus === 'pending'
-        ? 'Account created! Your registration is pending supervisor approval.'
-        : 'Patient account created successfully! You can now sign in.'
+      message: 'Registration successful. You can sign in now.'
     };
   }
 

@@ -289,4 +289,8 @@ export default {
   chatRetry: 'Retry',
   chatAiGeneratedDisclaimer: 'AI-generated. Verify with a doctor.',
   chatNeedInternet: 'You need an internet connection to use the assistant. Please connect and try again.',
+  chatError_overloaded: 'The AI service is busy right now. Please try again in a moment.',
+  chatError_quota: 'The AI quota or rate limit has been reached. Please try again later.',
+  chatError_invalidKey: 'The AI API key was rejected. Ask an administrator to check the server configuration.',
+  chatError_malformed: 'The AI service returned an unreadable response. Please retry.',
 };

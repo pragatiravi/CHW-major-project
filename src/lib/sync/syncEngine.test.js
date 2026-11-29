@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { supabase } from '../supabaseClient';
-import { migrateLocalDataToCloud } from './syncEngine';
+import { executeSync, migrateLocalDataToCloud } from './syncEngine';
 import {
   enqueueSyncOperation,
   getPendingSyncQueue,
@@ -33,6 +33,14 @@ describe('Phase 3: Offline-First IndexedDB Store & Sync Outbox', () => {
     } catch {
       // Ignore if cannot clear yet
     }
+  });
+
+  it('never syncs local demo persona data to Supabase', async () => {
+    const cloudQuery = vi.spyOn(supabase, 'from');
+    const result = await executeSync({ id: 'demo-user', source: 'local_demo' });
+    expect(result).toMatchObject({ success: true, pushed: 0, pulled: 0, isDemo: true });
+    expect(cloudQuery).not.toHaveBeenCalled();
+    cloudQuery.mockRestore();
   });
 
   describe('Sync Outbox Queue', () => {

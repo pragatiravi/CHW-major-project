@@ -2,13 +2,13 @@ import { supabase, isSupabaseConfigured } from '../supabaseClient';
 
 const LOCAL_PROFILES_KEY = 'chw_profiles';
 
-const DEFAULT_PROFILES = [
+const DEFAULT_PROFILES = (import.meta.env?.VITE_DEMO_MODE === 'true' || import.meta.env?.VITE_DEMO_MODE === '1' || import.meta.env?.DEV) ? [
   { id: '00000000-0000-0000-0000-000000000001', full_name: 'Admin Operations', email: 'admin.lead@healthsystem.gov', role: 'admin', status: 'approved', subcenter: 'District Health Office' },
   { id: '00000000-0000-0000-0000-000000000002', full_name: 'Vikram Singh', email: 'vikram.singh@subdistrictops.org', role: 'supervisor', status: 'approved', subcenter: 'Belagavi Sub-District PHC' },
   { id: '00000000-0000-0000-0000-000000000003', full_name: 'Sunita Patil', email: 'sunita.patil@communityhealth.org', role: 'chw', status: 'approved', subcenter: 'Vimanapura Subcenter' },
   { id: '00000000-0000-0000-0000-000000000004', full_name: 'Ramesh Kumar', email: 'ramesh.kumar@communityhealth.org', role: 'chw', status: 'approved', subcenter: 'Kittur Rural Subcenter' },
   { id: '00000000-0000-0000-0000-000000000005', full_name: 'Dr. Ananya Roy (M.D.)', email: 'ananya.roy@districtmed.org', role: 'doctor', status: 'approved', subcenter: 'District Civil Hospital' }
-];
+] : [];
 
 function getLocalProfiles() {
   try {

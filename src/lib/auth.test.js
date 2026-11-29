@@ -72,6 +72,7 @@ describe('Authentication & Role Guards', () => {
   });
 
   it('authenticates CHW demo account with exact password and assigns chw role', async () => {
+    const cloudSignIn = vi.spyOn(supabase.auth, 'signInWithPassword');
     const user = await signInWithCredentials({
       email: DEMO_CREDENTIALS.chw.email,
       password: DEMO_CREDENTIALS.chw.password,
@@ -83,6 +84,8 @@ describe('Authentication & Role Guards', () => {
     expect(user.status).toBe('approved');
     expect(user.email).toBe(DEMO_CREDENTIALS.chw.email);
     expect(sessionStorage.getItem('chw_auth_session')).toContain('chw');
+    expect(cloudSignIn).not.toHaveBeenCalled();
+    cloudSignIn.mockRestore();
   });
 
   it('authenticates Doctor demo account with doctor role and approved status', async () => {

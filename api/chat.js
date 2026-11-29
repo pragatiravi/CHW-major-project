@@ -23,7 +23,7 @@
  *  provides UX smoothing only — it is NOT a production rate-limit. For strict
  *  enforcement add Vercel KV or an edge middleware counter.
  *
- * CURRENT DEFAULT GEMINI MODEL: gemini-3.8-flash. Set GEMINI_MODEL to override.
+ * CURRENT DEFAULT GEMINI MODEL: gemini-3.5-flash-lite. Set GEMINI_MODEL to override.
  */
 
 import { createClient } from '@supabase/supabase-js';
@@ -174,7 +174,7 @@ export default async function handler(req, res) {
   }
 
   // --- Parse body ---
-  const { message: rawMessage, language = 'en', context = {}, history = [] } = req.body || {};
+  const { message: rawMessage, language = 'en', context = {}, history = [], stream = false } = req.body || {};
 
   if (!rawMessage || typeof rawMessage !== 'string') {
     return res.status(400).json({ error: 'Invalid payload. "message" string is required.', code: 'invalid_payload' });
@@ -210,14 +210,14 @@ export default async function handler(req, res) {
   // No offline answer generation: missing configuration is an honest service error.
   const apiKey = sanitize(process.env.GEMINI_API_KEY || process.env.AI_API_KEY);
   const configuredModel = sanitize(process.env.GEMINI_MODEL);
-  const primaryModel = configuredModel || 'gemini-3.8-flash';
+  const primaryModel = configuredModel || 'gemini-3.5-flash-lite';
   if (!apiKey || apiKey.includes('your-gemini-api-key') || apiKey.length < 10) {
     console.error('[chat] Gemini key is not configured');
     return res.status(503).json({ code: 'no_key', error: 'AI service is not configured.' });
   }
 
   // --- Demo users: shorter max output ---
-  const maxTokens = authMode === 'demo' ? 150 : 300;
+  const maxTokens = 600;
 
   // --- Multi-turn conversation contents ---
   const geminiContents = [];
@@ -242,18 +242,23 @@ export default async function handler(req, res) {
 
   const systemPrompt = buildSystemPrompt();
 
-  // Multi-model resilience: try primary model, fall back to tested fast models if 503/404/429/timeout
-  const candidateModels = [primaryModel];
-
   let successfulReply = null;
   let successfulModel = null;
   let lastError = null;
+  let upstreamStatus = null;
+  let upstreamMessage = null;
+  const attempts = [];
+  const modelsToTry = [primaryModel];
 
-  for (const modelToTry of candidateModels) {
+  for (let modelIndex = 0; modelIndex < modelsToTry.length; modelIndex += 1) {
+    const modelToTry = modelsToTry[modelIndex];
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 10_000);
+    const configuredTimeout = Number.parseInt(process.env.GEMINI_UPSTREAM_TIMEOUT_MS || '22000', 10);
+    const upstreamTimeoutMs = Math.min(25_000, Math.max(100, Number.isFinite(configuredTimeout) ? configuredTimeout : 22_000));
+    const timeoutId = setTimeout(() => controller.abort(), upstreamTimeoutMs);
     try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelToTry}:generateContent?key=${apiKey}`;
+      const operation = stream ? 'streamGenerateContent?alt=sse&' : 'generateContent?';
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelToTry}:${operation}key=${apiKey}`;
       const geminiRes = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -261,46 +266,140 @@ export default async function handler(req, res) {
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: systemPrompt }] },
           contents: geminiContents,
-          generationConfig: { maxOutputTokens: maxTokens }
+          generationConfig: {
+            maxOutputTokens: maxTokens,
+            thinkingConfig: { thinkingLevel: 'minimal' }
+          }
         })
       });
-      clearTimeout(timeoutId);
-
       if (geminiRes.ok) {
-        const data = await geminiRes.json();
+        if (stream && geminiRes.body) {
+          res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+          res.setHeader('Cache-Control', 'no-cache, no-transform');
+          res.setHeader('Connection', 'keep-alive');
+          const reader = geminiRes.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = '';
+          let streamedText = '';
+          const consumeEvents = (flush = false) => {
+            const lines = buffer.split(/\r?\n/);
+            buffer = flush ? '' : (lines.pop() || '');
+            for (const line of lines) {
+              if (!line.startsWith('data:')) continue;
+              const dataLine = line.slice(5).trim();
+              if (!dataLine || dataLine === '[DONE]') continue;
+              try {
+                const event = JSON.parse(dataLine);
+                const delta = event.candidates?.[0]?.content?.parts?.map(part => part.text || '').join('') || '';
+                if (delta) {
+                  streamedText += delta;
+                  res.write(`data: ${JSON.stringify({ delta })}\n\n`);
+                }
+              } catch { /* Ignore incomplete/malformed SSE event fragments. */ }
+            }
+          };
+          try {
+            while (true) {
+              const { value, done } = await reader.read();
+              buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
+              consumeEvents(done);
+              if (done) break;
+            }
+          } catch {
+            if (streamedText) {
+              res.write(`data: ${JSON.stringify({ error: 'stream_interrupted' })}\n\n`);
+              res.end();
+              return;
+            }
+            throw Object.assign(new Error('Stream connection failed.'), { name: 'NetworkError' });
+          }
+          if (!streamedText) {
+            lastError = 'malformed_response';
+            upstreamStatus = geminiRes.status;
+            upstreamMessage = 'Gemini returned no text content.';
+            break;
+          }
+          successfulReply = streamedText;
+          successfulModel = modelToTry;
+          break;
+        }
+        let data;
+        try {
+          data = await geminiRes.json();
+        } catch {
+          lastError = 'malformed_response';
+          upstreamStatus = geminiRes.status;
+          upstreamMessage = 'Gemini returned invalid JSON.';
+          break;
+        }
         const text = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
         if (text) {
           successfulReply = text;
           successfulModel = modelToTry;
           break;
         }
+        lastError = 'malformed_response';
+        upstreamStatus = geminiRes.status;
+        upstreamMessage = 'Gemini returned no text content.';
+        break;
       } else {
         const errText = await geminiRes.text().catch(() => '');
-        console.warn(`[chat] Model ${modelToTry} returned HTTP ${geminiRes.status}:`, errText.slice(0, 160));
-        lastError = geminiRes.status === 404 ? 'bad_model' : geminiRes.status === 429 ? 'rate_limited' : geminiRes.status === 503 ? 'overloaded' : 'upstream_error';
+        upstreamStatus = geminiRes.status;
+        try {
+          const parsedError = JSON.parse(errText);
+          upstreamMessage = String(parsedError.error?.message || parsedError.message || '').slice(0, 240);
+        } catch {
+          upstreamMessage = errText.replace(/AIza[\w-]+/g, '[redacted]').slice(0, 240);
+        }
+        lastError = geminiRes.status === 404 ? 'bad_model'
+          : geminiRes.status === 429 ? 'quota_exceeded'
+            : geminiRes.status === 503 ? 'overloaded'
+              : geminiRes.status === 401 || geminiRes.status === 403 ? 'invalid_api_key'
+                : 'upstream_error';
+        attempts.push({ model: modelToTry, status: upstreamStatus, code: lastError, message: upstreamMessage });
+        console.warn(`[chat] Gemini model request failed: status=${upstreamStatus}, code=${lastError}`);
+        if (modelIndex === 0 && [404, 429, 503].includes(geminiRes.status)) modelsToTry.push('gemini-3.7-flash');
+        else break;
       }
     } catch (err) {
-      clearTimeout(timeoutId);
       const isTimeout = err.name === 'AbortError';
-      console.warn(`[chat] Model ${modelToTry} call failed (${isTimeout ? 'timeout' : err.message?.slice(0, 60)})`);
-      lastError = isTimeout ? 'timeout' : 'upstream_error';
+      lastError = isTimeout ? 'timeout' : 'network_error';
+      upstreamStatus = null;
+      upstreamMessage = isTimeout ? `Gemini request exceeded ${Math.round(upstreamTimeoutMs / 1000)} seconds.` : 'Network request to Gemini failed.';
+      attempts.push({ model: modelToTry, status: null, code: lastError, message: upstreamMessage });
+      console.warn(`[chat] Gemini model request failed: code=${lastError}`);
+      if (modelIndex === 0 && isTimeout) modelsToTry.push('gemini-3.7-flash');
+      else break;
+    } finally {
+      clearTimeout(timeoutId);
     }
   }
 
   if (successfulReply) {
+    console.info(`[chat] Gemini answered with model=${successfulModel}`);
+    if (stream) {
+      res.write(`data: ${JSON.stringify({ done: true, model: successfulModel, wasTruncated })}\n\n`);
+      res.end();
+      return;
+    }
     return res.status(200).json({
       reply: successfulReply,
       model: successfulModel,
       source: 'online_ai',
       badge: 'online_ai_general',
       authMode,
-      wasTruncated
+      wasTruncated,
+      attempts
     });
   }
 
   console.error('[chat] Gemini request failed:', lastError || 'upstream_error');
-  return res.status(lastError === 'rate_limited' ? 429 : 502).json({
+  const errorStatus = lastError === 'quota_exceeded' ? 429 : lastError === 'invalid_api_key' ? upstreamStatus : lastError === 'bad_model' ? 404 : 502;
+  return res.status(errorStatus || 502).json({
     error: 'AI service request failed.',
-    code: lastError || 'upstream_error'
+    code: lastError || 'upstream_error',
+    upstreamStatus,
+    upstreamMessage,
+    attempts
   });
 }

@@ -23,8 +23,6 @@ import PredictionTestLab from './PredictionTestLab';
 import { useToast } from '../shared/ToastContainer';
 import { fetchAllProfiles, updateProfileRoleAndStatus } from '../../lib/db/profiles';
 import { useLanguage } from '../shared/LanguageContext';
-import { supabase } from '../../lib/supabaseClient';
-import { isDemoModeActive } from '../../lib/auth';
 
 export default function AdminPortal({ 
   auditLogs = INITIAL_AUDIT_LOGS, 
@@ -61,61 +59,21 @@ export default function AdminPortal({
     setAiTestState({ testing: true, health: null, chatResponse: null, latencyMs: null, error: null });
     const start = performance.now();
     try {
-      // 1. Query /api/health
-      let health = null;
-      try {
-        const healthRes = await fetch('/api/health');
-        if (healthRes.ok) health = await healthRes.json();
-      } catch (hErr) {
-        console.warn('Could not query /api/health:', hErr.message);
-      }
-
-      // 2. Query /api/chat with test prompt
-      const headers = { 'Content-Type': 'application/json' };
-      if (supabase) {
-        const { data } = await supabase.auth.getSession().catch(() => ({ data: null }));
-        if (data?.session?.access_token) {
-          headers['Authorization'] = `Bearer ${data.session.access_token}`;
-        }
-      }
-      if (isDemoModeActive() || !headers['Authorization']) {
-        headers['x-chw-demo-session'] = 'true';
-      }
-
-      const chatRes = await fetch('/api/chat', {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({
-          message: 'What is the recommended dietary salt intake for a hypertension patient?',
-          language: 'en'
-        })
-      });
-
-      const chatData = chatRes.ok ? await chatRes.json() : { reply: 'Server returned error status ' + chatRes.status, code: 'status_' + chatRes.status };
+      const response = await fetch('/api/health?deep=1', { cache: 'no-store' });
+      const result = await response.json();
       const latency = Math.round(performance.now() - start);
-
       setAiTestState({
         testing: false,
-        health,
-        chatResponse: chatData,
-        latencyMs: latency,
-        error: null
+        health: { ai: { isConfigured: Boolean(result.model), model: result.model } },
+        chatResponse: { source: result.ok ? 'online_ai' : 'error', model: result.model, reply: result.upstreamMessage, upstreamStatus: result.upstreamStatus },
+        latencyMs: result.latencyMs ?? latency,
+        error: result.ok ? null : result.upstreamMessage || 'AI connection check failed.'
       });
-
-      if (chatData?.source === 'online_ai') {
-        toastSuccess(`AI Connected! Responded in ${latency}ms via ${chatData.model || 'Gemini'}`);
-      } else {
-        toastInfo(`Chatbot responded via ${chatData?.source || 'verified protocol'} (${chatData?.model || 'clinical rules'})`);
-      }
-    } catch (err) {
-      setAiTestState({
-        testing: false,
-        health: null,
-        chatResponse: null,
-        latencyMs: null,
-        error: err.message
-      });
-      toastError(`AI Connection Test Failed: ${err.message}`);
+      if (result.ok) toastSuccess(`AI connected via ${result.model} in ${result.latencyMs}ms`);
+      else toastError(`AI connection failed (${result.upstreamStatus || 'network'}): ${result.upstreamMessage}`);
+    } catch (error) {
+      setAiTestState({ testing: false, health: null, chatResponse: null, latencyMs: null, error: error.message });
+      toastError(`AI connection check failed: ${error.message}`);
     }
   };
 
@@ -332,7 +290,7 @@ export default function AdminPortal({
                 {aiTestState.testing ? (
                   <>
                     <RefreshCw size={14} className="animate-spin" />
-                    <span>Pinging /api/chat...</span>
+                    <span>Checking Gemini connection...</span>
                   </>
                 ) : (
                   <>
@@ -354,7 +312,7 @@ export default function AdminPortal({
                 </div>
                 <div>
                   <span className="text-3xs text-slate-500 uppercase font-mono block">Active Model</span>
-                  <strong className="text-slate-800 font-mono text-2xs">{aiTestState.health?.ai?.model || 'gemini-3.8-flash'}</strong>
+                  <strong className="text-slate-800 font-mono text-2xs">{aiTestState.health?.ai?.model || 'gemini-3.5-flash-lite'}</strong>
                 </div>
                 <div>
                   <span className="text-3xs text-slate-500 uppercase font-mono block">Round-Trip Latency</span>
@@ -366,7 +324,7 @@ export default function AdminPortal({
             {aiTestState.chatResponse && (
               <div className="p-3.5 rounded-lg border border-slate-200 bg-white text-xs space-y-1.5">
                 <div className="flex justify-between items-center text-3xs font-mono text-slate-500">
-                  <span>Test Prompt: "What is the recommended dietary salt intake for a hypertension patient?"</span>
+                  <span>Deep Gemini connection diagnostic</span>
                   <span className={`px-2 py-0.5 rounded font-bold uppercase ${aiTestState.chatResponse.source === 'online_ai' ? 'bg-emerald-100 text-emerald-800' : 'bg-sky-100 text-sky-800'}`}>
                     Source: {aiTestState.chatResponse.source || 'Verified Protocol'}
                   </span>

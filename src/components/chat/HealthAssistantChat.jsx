@@ -41,7 +41,9 @@ function getChatErrorMessage(t, code) {
   const keys = {
     no_key: 'chatError_noKey', bad_model: 'chatError_badModel',
     unauthenticated: 'chatError_unauthenticated', rate_limited: 'chatError_rateLimited',
-    demo_rate_limited: 'chatError_rateLimited', timeout: 'chatError_timeout',
+    demo_rate_limited: 'chatError_rateLimited', quota_exceeded: 'chatError_quota',
+    overloaded: 'chatError_overloaded', invalid_api_key: 'chatError_invalidKey',
+    malformed_response: 'chatError_malformed', timeout: 'chatError_timeout',
     network_error: 'chatError_network', upstream_error: 'chatError_upstream'
   };
   return t(keys[code] || 'chatError_upstream');
@@ -86,6 +88,7 @@ export default function HealthAssistantChat({
   const [activeEmergencySlip, setActiveEmergencySlip] = useState(null);
 
   const messagesEndRef = useRef(null);
+  const streamedReplyRef = useRef('');
 
   // Auto-detect online/offline status
   useEffect(() => {
@@ -207,14 +210,54 @@ export default function HealthAssistantChat({
         const headers = { 'Content-Type': 'application/json' };
         if (sessionToken) headers.Authorization = `Bearer ${sessionToken}`;
         if (isDemo) headers['x-chw-demo-session'] = 'true';
-        const response = await fetch('/api/chat', {
-          method: 'POST', headers,
-          body: JSON.stringify({
-            message: textToSend, language,
-            history: messages.slice(-6).map(m => ({ role: m.sender === 'user' ? 'user' : 'model', text: m.text })),
-            context: {}
-          })
-        });
+        const requestController = new AbortController();
+        const requestTimeoutId = setTimeout(() => requestController.abort(), 60_000);
+        let response;
+        try {
+          response = await fetch('/api/chat', {
+            method: 'POST', headers, signal: requestController.signal,
+            body: JSON.stringify({
+              message: textToSend, language,
+              history: messages.slice(-6).map(m => ({ role: m.sender === 'user' ? 'user' : 'model', text: m.text })),
+              context: {}, stream: true
+            })
+          });
+        } finally {
+          clearTimeout(requestTimeoutId);
+        }
+        if (response.ok && response.headers.get('content-type')?.includes('text/event-stream') && response.body) {
+          const streamedMessage = { id: createMessageId('bot'), sender: 'bot', text: '', timestamp: getCurrentTimeStr(), source: 'online_ai' };
+          setMessages(prev => [...prev, streamedMessage]);
+          setAiConnected(true);
+          const reader = response.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = '';
+          streamedReplyRef.current = '';
+          while (true) {
+            const { value, done } = await reader.read();
+            buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
+            const lines = buffer.split(/\r?\n/);
+            buffer = done ? '' : (lines.pop() || '');
+            for (const line of lines) {
+              if (!line.startsWith('data:')) continue;
+              try {
+                const event = JSON.parse(line.slice(5).trim());
+                if (event.delta) {
+                  streamedReplyRef.current += event.delta;
+                  setMessages(prev => prev.map(msg => msg.id === streamedMessage.id ? { ...msg, text: streamedReplyRef.current } : msg));
+                }
+                if (event.error) throw new Error(event.error);
+              } catch (streamError) {
+                if (streamError instanceof SyntaxError) continue;
+                throw streamError;
+              }
+            }
+            if (done) break;
+          }
+          setIsTyping(false);
+          await logChatInteraction({ userId: currentUser?.id, language, mode: 'online', userMessage: textToSend, botResponse: streamedReplyRef.current, redFlagDetected: false, consentGiven: consentLogging });
+          return;
+        }
         const data = await response.json().catch(() => ({}));
         if (response.ok && data.reply) {
           if (data.wasTruncated) toastWarning(t('chatInputShortened'));
@@ -234,7 +277,7 @@ export default function HealthAssistantChat({
         console.warn('[chat] request failed:', onlineFailureCode);
       } catch (err) {
         console.warn('[chat] request failed:', err?.name || 'network');
-        onlineFailureCode = 'network_error';
+        onlineFailureCode = err?.name === 'AbortError' ? 'timeout' : 'network_error';
       }
     }
     const botMsg = {

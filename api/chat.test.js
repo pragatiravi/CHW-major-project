@@ -6,18 +6,22 @@ function mockResponse() {
     statusCode: 200,
     headers: {},
     body: null,
+    written: '',
+    ended: false,
     setHeader(name, value) { this.headers[name] = value; return this; },
     status(code) { this.statusCode = code; return this; },
-    json(value) { this.body = value; return this; }
+    json(value) { this.body = value; return this; },
+    write(value) { this.written += value; return true; },
+    end() { this.ended = true; }
   };
 }
 
-function request({ message, headers = {}, context = {}, language = 'en' }) {
+function request({ message, headers = {}, context = {}, language = 'en', stream = false }) {
   return {
     method: 'POST',
     headers: { 'x-forwarded-for': `192.0.2.${Math.floor(Math.random() * 200) + 1}`, ...headers },
     socket: { remoteAddress: '192.0.2.1' },
-    body: { message, context, language }
+    body: { message, context, language, stream }
   };
 }
 
@@ -68,7 +72,8 @@ describe('POST /api/chat server pipeline', () => {
     expect(res.body.badge).toBe('online_ai_general');
     expect(fetchSpy.mock.calls[0][0]).toContain('/models/gemini-3.8-flash:generateContent');
     const payload = JSON.parse(fetchSpy.mock.calls[0][1].body);
-    expect(payload.generationConfig.maxOutputTokens).toBeLessThanOrEqual(150);
+    expect(payload.generationConfig.maxOutputTokens).toBe(600);
+    expect(payload.generationConfig.thinkingConfig.thinkingLevel).toBe('minimal');
     expect(payload.generationConfig).not.toHaveProperty('temperature');
   });
 
@@ -161,7 +166,7 @@ describe('POST /api/chat server pipeline', () => {
     const res = mockResponse();
     await handler(request({ message: 'What is normal BP?', headers: { 'x-chw-demo-session': 'true' } }), res);
     expect(res.statusCode).toBe(502);
-    expect(res.body.code).toBe('upstream_error');
+    expect(res.body.code).toBe('network_error');
     expect(res.body.reply).toBeUndefined();
   });
 
@@ -173,7 +178,102 @@ describe('POST /api/chat server pipeline', () => {
     const res = mockResponse();
     await handler(request({ message: 'How do I repair an electric fan motor?', headers: { 'x-chw-demo-session': 'true' } }), res);
     expect(res.statusCode).toBe(502);
-    expect(res.body.code).toBe('upstream_error');
+    expect(res.body.code).toBe('network_error');
     expect(res.body.reply).toBeUndefined();
+  });
+
+  it('retries a 503 once with gemini-3.7-flash and logs the answering model', async () => {
+    vi.stubEnv('ALLOW_DEMO_CHAT', 'true');
+    vi.stubEnv('GEMINI_API_KEY', 'test-api-key-1234567890');
+    vi.stubEnv('GEMINI_MODEL', 'gemini-3.5-flash-lite');
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response(JSON.stringify({ error: { message: 'High demand' } }), { status: 503 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Recovered.' }] } }] }), { status: 200 }));
+    const res = mockResponse();
+    await handler(request({ message: 'Explain this simply', headers: { 'x-chw-demo-session': 'true' } }), res);
+    expect(res.statusCode).toBe(200);
+    expect(res.body.model).toBe('gemini-3.7-flash');
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    expect(String(fetchSpy.mock.calls[1][0])).toContain('gemini-3.7-flash');
+    expect(info).toHaveBeenCalledWith('[chat] Gemini answered with model=gemini-3.7-flash');
+  });
+
+  it.each([
+    [429, 'quota_exceeded'],
+    [403, 'invalid_api_key']
+  ])('preserves upstream status %s as %s when fallback is not appropriate', async (status, code) => {
+    vi.stubEnv('ALLOW_DEMO_CHAT', 'true');
+    vi.stubEnv('GEMINI_API_KEY', 'test-api-key-1234567890');
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    const providerResponse = () => new Response(JSON.stringify({ error: { message: 'Provider detail' } }), { status });
+    fetchSpy.mockResolvedValueOnce(providerResponse());
+    if (status === 429) fetchSpy.mockResolvedValueOnce(providerResponse());
+    const res = mockResponse();
+    await handler(request({ message: 'Question', headers: { 'x-chw-demo-session': 'true' } }), res);
+    expect(res.statusCode).toBe(status);
+    expect(res.body.code).toBe(code);
+    expect(res.body.upstreamStatus).toBe(status);
+    expect(res.body.upstreamMessage).toContain('Provider detail');
+    if (status === 429) {
+      expect(res.body.attempts).toHaveLength(2);
+      expect(res.body.attempts[0]).toMatchObject({ status: 429, code: 'quota_exceeded' });
+    }
+  });
+
+  it('retries a 404 with the configured fallback model', async () => {
+    vi.stubEnv('ALLOW_DEMO_CHAT', 'true');
+    vi.stubEnv('GEMINI_API_KEY', 'test-api-key-1234567890');
+    vi.stubEnv('GEMINI_MODEL', 'retired-model');
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response(JSON.stringify({ error: { message: 'Model not found' } }), { status: 404 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Fallback answer.' }] } }] }), { status: 200 }));
+    const res = mockResponse();
+    await handler(request({ message: 'Question', headers: { 'x-chw-demo-session': 'true' } }), res);
+    expect(res.statusCode).toBe(200);
+    expect(res.body.model).toBe('gemini-3.7-flash');
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it('retries a genuinely slow upstream once, then reports timeout if fallback also times out', async () => {
+    vi.stubEnv('ALLOW_DEMO_CHAT', 'true');
+    vi.stubEnv('GEMINI_API_KEY', 'test-api-key-1234567890');
+    vi.stubEnv('GEMINI_UPSTREAM_TIMEOUT_MS', '100');
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation((_url, options) => new Promise((_resolve, reject) => {
+      options.signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })), { once: true });
+    }));
+    const res = mockResponse();
+    await handler(request({ message: 'Question', headers: { 'x-chw-demo-session': 'true' } }), res);
+    expect(res.statusCode).toBe(502);
+    expect(res.body.code).toBe('timeout');
+    expect(res.body.upstreamStatus).toBeNull();
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it('classifies malformed Gemini JSON without relabeling it as a timeout', async () => {
+    vi.stubEnv('ALLOW_DEMO_CHAT', 'true');
+    vi.stubEnv('GEMINI_API_KEY', 'test-api-key-1234567890');
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{not-json', { status: 200 }));
+    const res = mockResponse();
+    await handler(request({ message: 'Question', headers: { 'x-chw-demo-session': 'true' } }), res);
+    expect(res.statusCode).toBe(502);
+    expect(res.body.code).toBe('malformed_response');
+    expect(res.body.upstreamStatus).toBe(200);
+  });
+
+  it('relays Gemini SSE deltas and finishes the client stream', async () => {
+    vi.stubEnv('ALLOW_DEMO_CHAT', 'true');
+    vi.stubEnv('GEMINI_API_KEY', 'test-api-key-1234567890');
+    const upstreamEvents = [
+      `data: ${JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Hello ' }] } }] })}`,
+      `data: ${JSON.stringify({ candidates: [{ content: { parts: [{ text: 'there.' }] } }] })}`
+    ].join('\n\n');
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(upstreamEvents, { status: 200, headers: { 'Content-Type': 'text/event-stream' } }));
+    const res = mockResponse();
+    await handler(request({ message: 'Say hello', headers: { 'x-chw-demo-session': 'true' }, stream: true }), res);
+    expect(String(fetchSpy.mock.calls[0][0])).toContain(':streamGenerateContent?alt=sse&');
+    expect(res.headers['Content-Type']).toContain('text/event-stream');
+    expect(res.written).toContain('Hello ');
+    expect(res.written).toContain('there.');
+    expect(res.written).toContain('"done":true');
+    expect(res.ended).toBe(true);
   });
 });

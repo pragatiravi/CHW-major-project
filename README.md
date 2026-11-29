@@ -54,7 +54,7 @@ Central Cloud Tier (Supabase & Vercel)
 
 ## AI chat deployment notes
 
-Set `GEMINI_API_KEY` and `GEMINI_MODEL=gemini-3.8-flash` in Vercel. The demo marker header is spoofable and is only a viva convenience; set `ALLOW_DEMO_CHAT=false` after the viva. Demo requests reject account and patient context. The IP limiter and daily demo counter currently live in serverless memory and reset across cold starts/instances, so they are best-effort safeguards, not a truly global quota. Use a shared store (for example, Upstash Redis) before keeping demo chat enabled for public traffic.
+Set `GEMINI_API_KEY` and `GEMINI_MODEL=gemini-3.5-flash-lite` in Vercel. One fallback attempt uses `gemini-3.7-flash` for overloaded, quota, missing-model, or timeout errors. The demo marker header is spoofable and is only a presentation convenience; set `ALLOW_DEMO_CHAT=false` after the presentation. Demo requests reject account and patient context. The IP limiter and daily demo counter currently live in serverless memory and reset across cold starts/instances, so they are best-effort safeguards, not a truly global quota. Use a shared store (for example, Upstash Redis) before keeping demo chat enabled for public traffic.
 
 The server runs the same four-language red-flag detector before Gemini, then retrieves up to three guide passages. The app shows whether an online response used a relevant guide passage, came from general model knowledge, or fell back to an offline result.
 

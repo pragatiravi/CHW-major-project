@@ -6,6 +6,8 @@ An offline-first, clinical decision support Progressive Web App (PWA) designed f
 
 > **Clinical Decision Support Disclaimer**: This application is a decision-support and community triage tool intended for trained community healthcare personnel (ASHAs, ANMs, Medical Officers). Risk predictions follow deterministic algorithms informed by American Heart Association (AHA) and American Diabetes Association (ADA) guidelines. It does not provide autonomous clinical diagnoses, replace diagnostic laboratory testing, or prescribe prescription medications.
 
+> **Demo chat security:** The `x-chw-demo-session` marker is spoofable and is only a presentation convenience. Set the Vercel environment variable `ALLOW_DEMO_CHAT` to `false` after the presentation. Demo requests have per-instance rate limits and a per-instance daily cap; strict shared quotas require a shared counter service.
+
 ---
 
 ## 🌟 Key Capabilities

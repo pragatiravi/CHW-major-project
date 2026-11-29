@@ -1992,15 +1992,24 @@ button:disabled {
    HEALTH ASSISTANT CHAT COMPONENT STYLES
    ============================================================= */
 .health-assistant-chat-container {
+  height: min(78vh, 820px);
+  min-height: 420px;
   display: flex;
   flex-direction: column;
-  height: 620px;
-  max-height: 82vh;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
   overflow: hidden;
+}
+.health-assistant-chat-container .chat-messages-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+.health-assistant-chat-container .chat-input-wrapper {
+  flex: 0 0 auto;
+}
+.chat-ai-disclaimer {
+  margin: 4px 0 0;
+  color: #64748b;
+  font-size: 11px;
 }
 
 .health-assistant-chat-container.embedded {
@@ -2587,3 +2596,19 @@ input:-webkit-autofill:active {
     max-width: 90% !important;
   }
 }
+.health-assistant-chat-container {
+  height: min(78vh, 820px);
+  min-height: 420px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.health-assistant-chat-container .chat-messages-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+.health-assistant-chat-container .chat-input-wrapper {
+  flex: 0 0 auto;
+}
+.chat-ai-disclaimer { margin: 4px 0 0; color: #64748b; font-size: 11px; }

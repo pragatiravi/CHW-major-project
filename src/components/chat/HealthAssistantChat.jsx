@@ -8,8 +8,6 @@ import {
   PhoneCall, 
   FileText, 
   Wifi, 
-  WifiOff, 
-  ShieldCheck, 
   Info, 
   Sparkles,
   ThumbsUp,
@@ -19,13 +17,11 @@ import {
   RotateCcw
 } from 'lucide-react';
 import { detectClinicalRedFlag } from '../../lib/chat/redFlagDetector';
-import { searchOfflineKnowledgeBase } from '../../lib/chat/offlineRetrieval';
 import { logChatInteraction } from '../../lib/chat/chatLogger';
 import { speakText, stopSpeech } from '../../lib/speech/speechSynthesis';
 import VoiceInputButton from '../shared/VoiceInputButton';
 import { useLanguage } from '../shared/LanguageContext';
 import { useToast } from '../shared/ToastContainer';
-import { isDemoModeActive } from '../../lib/auth';
 import { supabase } from '../../lib/supabaseClient';
 
 let msgCounter = 1;
@@ -72,7 +68,7 @@ export default function HealthAssistantChat({
   const [inputText, setInputText] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [isOnline, setIsOnline] = useState(() => (typeof navigator !== 'undefined' ? navigator.onLine : true));
-  const [manualOffline, setManualOffline] = useState(false);
+  const [aiConnected, setAiConnected] = useState(false);
 
   const handleClearChat = () => {
     stopSpeech();
@@ -93,8 +89,8 @@ export default function HealthAssistantChat({
 
   // Auto-detect online/offline status
   useEffect(() => {
-    const handleOnline = () => setIsOnline(true);
-    const handleOffline = () => setIsOnline(false);
+    const handleOnline = () => { setIsOnline(true); setAiConnected(false); };
+    const handleOffline = () => { setIsOnline(false); setAiConnected(false); };
 
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
@@ -111,7 +107,7 @@ export default function HealthAssistantChat({
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isTyping]);
 
-  const effectiveMode = isOnline && !manualOffline ? 'online' : 'offline';
+  const effectiveMode = isOnline ? 'online' : 'offline';
 
   const quickPrompts = getQuickPrompts(language);
   const [copiedMsgId, setCopiedMsgId] = useState(null);
@@ -157,7 +153,7 @@ export default function HealthAssistantChat({
     setMessages(prev => [...prev, userMsg]);
     setInputText('');
     setIsTyping(true);
-    let onlineFailureCode = null;
+    let onlineFailureCode;
 
     // =========================================================================
     // 1. DETERMINISTIC RED-FLAG DETECTOR (Runs BEFORE any AI or KB search)
@@ -197,121 +193,58 @@ export default function HealthAssistantChat({
       return;
     }
 
-    // =========================================================================
-    // 2. NORMAL FLOW: ONLINE (Vercel Serverless /api/chat) OR OFFLINE (Fuse.js)
-    // =========================================================================
-    if (effectiveMode === 'online') {
+    // The assistant is online-only. Never substitute a canned or local answer.
+    if (!isOnline) {
+      onlineFailureCode = 'network_error';
+    } else {
       try {
-        // Build auth headers:
-        // - Real users: get Supabase session token
-        // - Demo users / unauthenticated: send x-chw-demo-session marker
-        const isDemo = (isDemoModeActive() && currentUser?.source === 'local_demo') || !currentUser?.id || currentUser?.source === 'local_demo';
+        const isDemo = currentUser?.source === 'local_demo';
         let sessionToken = null;
         if (!isDemo && supabase) {
           const { data } = await supabase.auth.getSession().catch(() => ({ data: null }));
           sessionToken = data?.session?.access_token || null;
         }
-
         const headers = { 'Content-Type': 'application/json' };
-        if (sessionToken) {
-          headers['Authorization'] = `Bearer ${sessionToken}`;
-        }
-        if (isDemo || !sessionToken) {
-          headers['x-chw-demo-session'] = 'true';
-        }
-
+        if (sessionToken) headers.Authorization = `Bearer ${sessionToken}`;
+        if (isDemo) headers['x-chw-demo-session'] = 'true';
         const response = await fetch('/api/chat', {
-          method: 'POST',
-          headers,
+          method: 'POST', headers,
           body: JSON.stringify({
-            message: textToSend,
-            language,
-            history: messages.slice(-6).map(m => ({
-              role: m.sender === 'user' ? 'user' : 'model',
-              text: m.text
-            })),
-            context: isDemo ? {} : {
-              role: currentUser?.role || 'patient',
-              patientName: patientContext?.name || null,
-              riskTier: patientContext?.risk_tier || null
-            }
+            message: textToSend, language,
+            history: messages.slice(-6).map(m => ({ role: m.sender === 'user' ? 'user' : 'model', text: m.text })),
+            context: {}
           })
         });
-
-        if (response.ok) {
-          const data = await response.json();
-          // Show truncation warning if the server shortened the input
-          if (data.wasTruncated) {
-            toastWarning(t('chatInputShortened'));
-          }
+        const data = await response.json().catch(() => ({}));
+        if (response.ok && data.reply) {
+          if (data.wasTruncated) toastWarning(t('chatInputShortened'));
           const botMsg = {
-            id: createMessageId('bot'),
-            sender: 'bot',
-            text: data.reply,
-            timestamp: getCurrentTimeStr(),
-            source: data.badge || data.source || 'online_ai_general',
-            badge: data.badge || data.source || 'online_ai',
-            topic: data.topic || null,
-            fallbackReason: data.fallbackReason ? getChatErrorMessage(t, data.code) : null
+            id: createMessageId('bot'), sender: 'bot', text: data.reply,
+            timestamp: getCurrentTimeStr(), source: data.source || 'online_ai',
+            badge: data.badge || 'online_ai',
+            disclaimer: t('chatAiGeneratedDisclaimer')
           };
-
           setMessages(prev => [...prev, botMsg]);
+          setAiConnected(true);
+          await logChatInteraction({ userId: currentUser?.id, language, mode: 'online', userMessage: textToSend, botResponse: botMsg.text, redFlagDetected: false, consentGiven: consentLogging });
           setIsTyping(false);
-
-          await logChatInteraction({
-            userId: currentUser?.id,
-            language,
-            mode: 'online',
-            userMessage: textToSend,
-            botResponse: botMsg.text,
-            redFlagDetected: false,
-            retrievedTopic: data.topic || null,
-            consentGiven: consentLogging
-          });
           return;
-        } else {
-          const payload = await response.json().catch(() => ({}));
-          onlineFailureCode = payload.code || (response.status === 401 ? 'unauthenticated' : 'upstream_error');
-          console.warn('Online chat request failed:', onlineFailureCode);
         }
+        onlineFailureCode = data.code || (response.status === 401 ? 'unauthenticated' : 'upstream_error');
+        console.warn('[chat] request failed:', onlineFailureCode);
       } catch (err) {
-        console.warn('Online chat request failed, falling back to offline knowledge base:', err);
+        console.warn('[chat] request failed:', err?.name || 'network');
         onlineFailureCode = 'network_error';
       }
     }
-
-    // =========================================================================
-    // 3. OFFLINE RETRIEVAL ENGINE (Fuse.js with honest fallback)
-    // =========================================================================
-    setTimeout(async () => {
-      const retrievalResult = searchOfflineKnowledgeBase(textToSend, language);
-
-      const botMsg = {
-        id: createMessageId('bot-kb'),
-        sender: 'bot',
-        text: retrievalResult.answer,
-        isFallback: retrievalResult.isFallback,
-        topic: retrievalResult.topic,
-        confidence: retrievalResult.confidence,
-        timestamp: getCurrentTimeStr(),
-        source: retrievalResult.isFallback ? 'offline_fallback' : 'offline_kb',
-        fallbackReason: onlineFailureCode ? getChatErrorMessage(t, onlineFailureCode) : null
-      };
-
-      setMessages(prev => [...prev, botMsg]);
-      setIsTyping(false);
-
-      await logChatInteraction({
-        userId: currentUser?.id,
-        language,
-        mode: 'offline',
-        userMessage: textToSend,
-        botResponse: botMsg.text,
-        redFlagDetected: false,
-        retrievedTopic: retrievalResult.topic,
-        consentGiven: consentLogging
-      });
-    }, 450);
+    const botMsg = {
+      id: createMessageId('bot-error'), sender: 'bot',
+      text: getChatErrorMessage(t, onlineFailureCode),
+      timestamp: getCurrentTimeStr(), source: 'chat_error', retryText: textToSend
+    };
+    setAiConnected(false);
+    setMessages(prev => [...prev, botMsg]);
+    setIsTyping(false);
   };
 
   const handleReadAloud = (text) => {
@@ -366,35 +299,11 @@ export default function HealthAssistantChat({
           </div>
         </div>
 
-        {/* Online / Offline Mode Badge & Toggle */}
         <div className="chat-mode-control">
-          <span 
-            className={`chat-mode-badge ${effectiveMode === 'online' ? 'mode-online' : 'mode-offline'}`}
-            title={effectiveMode === 'online' ? 'Live AI connected' : 'Local verified clinical knowledge base'}
-          >
-            {effectiveMode === 'online' ? (
-              <>
-                <Wifi size={14} className="mode-icon" />
-                <span>Online (AI)</span>
-              </>
-            ) : (
-              <>
-                <WifiOff size={14} className="mode-icon" />
-                <span>Offline (Cached KB)</span>
-              </>
-            )}
+          <span className={`chat-mode-badge ${aiConnected ? 'mode-online' : 'mode-offline'}`}>
+            <Wifi size={14} className="mode-icon" />
+            <span>{aiConnected ? t('chatConnected') : (isOnline ? t('chatNotConnected') : t('chatDeviceOffline'))}</span>
           </span>
-
-          <button 
-            type="button"
-            className="chat-mode-toggle-btn"
-            onClick={() => setManualOffline(prev => !prev)}
-            aria-label="Toggle offline test mode"
-            title="Toggle between Online AI and Offline Clinical KB"
-          >
-            {manualOffline ? 'Enable AI' : 'Force Offline'}
-          </button>
-
           <button 
             type="button"
             className="chat-mode-toggle-btn"
@@ -474,26 +383,14 @@ export default function HealthAssistantChat({
                       <Sparkles size={13} className="text-emerald-600" />
                       <span>{msg.source === 'online_ai_verified' ? (t('onlineAiVerified') || 'Online AI + verified guide') : (t('onlineAiGeneral') || 'Online AI (general answer)')}</span>
                     </div>
-                  ) : (msg.source === 'offline_kb' || msg.source === 'offline_guide') ? (
-                    <div className="bubble-fallback-tag" style={{ backgroundColor: '#f0f9ff', borderColor: '#bae6fd', color: '#0369a1' }}>
-                      <ShieldCheck size={13} className="text-sky-600" />
-                      <span>
-                        {t('offlineVerifiedGuide') || (language === 'kn' ? 'ಆಫ್‌ಲೈನ್ ಪರಿಶೀಲಿತ ಮಾರ್ಗದರ್ಶಿ' : language === 'hi' ? 'ऑफलाइन सत्यापित गाइड' : language === 'mr' ? 'ऑफलाइन सत्यापित मार्गदर्शक' : 'Offline verified guide')}
-                        {msg.topic ? ` (${msg.topic.replace(/_/g, ' ')})` : ''}
-                      </span>
-                    </div>
                   ) : (msg.source === 'red_flag_pregnancy' || msg.source === 'red_flag_engine' || msg.badge === 'urgent_referral') ? (
                     <div className="bubble-fallback-tag" style={{ backgroundColor: '#fef2f2', borderColor: '#fecaca', color: '#991b1b' }}>
                       <AlertTriangle size={13} />
                       <span>{t('urgentReferralBadge') || (language === 'kn' ? 'ತುರ್ತು ಎಚ್ಚರಿಕೆ' : language === 'hi' ? 'आपातकालीन अलर्ट' : language === 'mr' ? 'आणीबाणी अलर्ट' : 'Emergency alert')}</span>
                     </div>
-                  ) : (msg.isFallback || msg.source === 'offline_fallback' || msg.badge === 'offline_no_match' || msg.badge === 'cant_answer_offline') ? (
-                    <div className="bubble-fallback-tag" style={{ backgroundColor: '#fffbeb', borderColor: '#fde68a', color: '#92400e' }}>
-                      <Info size={13} />
-                      <span>{t('offlineNoMatchBadge') || (language === 'kn' ? 'ಆಫ್‌ಲೈನ್ - ಹೊಂದಾಣಿಕೆ ಇಲ್ಲ' : language === 'hi' ? 'ऑफलाइन - कोई मेल नहीं' : language === 'mr' ? 'ऑफलाइन - जुळणी नाही' : 'Offline - no match')}</span>
-                    </div>
                   ) : null}
                   {/* Show why AI fell back (e.g., timeout, bad key) */}
+                  {msg.retryText && <button type="button" className="chat-mode-toggle-btn" onClick={() => handleSendMessage(msg.retryText)}>{t('chatRetry')}</button>}
                   {msg.fallbackReason && (
                     <p style={{ fontSize: '11px', color: '#6b7280', marginTop: '4px', fontStyle: 'italic' }}>
                       ℹ️ {msg.fallbackReason}

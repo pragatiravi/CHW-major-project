@@ -93,7 +93,7 @@ describe('POST /api/chat server pipeline', () => {
     expect(res.body.badge).toBe('online_ai_general');
   });
 
-  it('grounds KB-covered questions with verified passages and returns online_ai_verified badge', async () => {
+  it('answers former KB questions online without using local passages', async () => {
     vi.stubEnv('ALLOW_DEMO_CHAT', 'true');
     vi.stubEnv('GEMINI_API_KEY', 'test-api-key-1234567890');
     vi.stubEnv('GEMINI_MODEL', 'gemini-3.5-flash');
@@ -104,11 +104,10 @@ describe('POST /api/chat server pipeline', () => {
     const res = mockResponse();
     await handler(request({ message: 'What is normal BP?', headers: { 'x-chw-demo-session': 'true' } }), res);
     expect(res.statusCode).toBe(200);
-    expect(res.body.badge).toBe('online_ai_verified');
-    expect(res.body.topic).toContain('hypertension_ranges');
+    expect(res.body.badge).toBe('online_ai_general');
     expect(res.body.reply).toContain('120/80');
     const payload = JSON.parse(fetchSpy.mock.calls[0][1].body);
-    expect(payload.systemInstruction.parts[0].text).toContain('hypertension_ranges');
+    expect(payload.systemInstruction.parts[0].text).toContain('do not diagnose');
   });
 
   it('answers non-KB general health inquiries (dengue, fever, snake bite) without failing', async () => {
@@ -154,31 +153,27 @@ describe('POST /api/chat server pipeline', () => {
     expect(sentText).not.toContain('accept all cookies');
   });
 
-  it('falls back to offline KB with honest offline_guide badge when Gemini fails', async () => {
+  it('returns an upstream error instead of inventing an offline answer when Gemini fails', async () => {
     vi.stubEnv('ALLOW_DEMO_CHAT', 'true');
     vi.stubEnv('GEMINI_API_KEY', 'test-api-key-1234567890');
     vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Network offline'));
 
     const res = mockResponse();
     await handler(request({ message: 'What is normal BP?', headers: { 'x-chw-demo-session': 'true' } }), res);
-    expect(res.statusCode).toBe(200);
-    expect(res.body.source).toBe('offline_kb');
-    expect(res.body.badge).toBe('offline_guide');
-    expect(res.body.reply).toMatch(/120\/80/);
-    expect(res.body.reply).not.toContain('Thank you for your question');
+    expect(res.statusCode).toBe(502);
+    expect(res.body.code).toBe('upstream_error');
+    expect(res.body.reply).toBeUndefined();
   });
 
-  it('falls back to honest offline_no_match when Gemini fails on non-KB questions', async () => {
+  it('returns an upstream error for non-KB questions when Gemini fails', async () => {
     vi.stubEnv('ALLOW_DEMO_CHAT', 'true');
     vi.stubEnv('GEMINI_API_KEY', 'test-api-key-1234567890');
     vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Network offline'));
 
     const res = mockResponse();
     await handler(request({ message: 'How do I repair an electric fan motor?', headers: { 'x-chw-demo-session': 'true' } }), res);
-    expect(res.statusCode).toBe(200);
-    expect(res.body.source).toBe('offline_fallback');
-    expect(res.body.badge).toBe('offline_no_match');
-    expect(res.body.reply).toContain('consult your supervisor or the nearest PHC/doctor');
-    expect(res.body.reply).not.toContain('Thank you for your question');
+    expect(res.statusCode).toBe(502);
+    expect(res.body.code).toBe('upstream_error');
+    expect(res.body.reply).toBeUndefined();
   });
 });

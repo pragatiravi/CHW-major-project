@@ -333,8 +333,10 @@ export default async function handler(req, res) {
   }
 
   if (!authMode && isDemoRequest) {
-    // Demo path is enabled by ALLOW_DEMO_CHAT=true OR VITE_DEMO_MODE=true
-    const allowDemo = sanitize(process.env.ALLOW_DEMO_CHAT || process.env.VITE_ALLOW_DEMO_CHAT || process.env.VITE_DEMO_MODE).toLowerCase();
+    // The spoofable demo marker is accepted only when the server operator
+    // explicitly enables ALLOW_DEMO_CHAT. Client build flags never authorize it.
+    // Set ALLOW_DEMO_CHAT=false after the viva.
+    const allowDemo = sanitize(process.env.ALLOW_DEMO_CHAT).toLowerCase();
     const isDemoAllowed = allowDemo === 'true' || allowDemo === '1';
 
     if (isDemoAllowed) {

@@ -1,6 +1,8 @@
 
 
 # Community Health Worker (CHW) Healthcare Toolkit
+
+> **Demo approval setting:** Automatic approval is for demonstrations only. Disable the live demo approval trigger after the presentation with `drop trigger if exists trg_auto_approve_signup on public.profiles;` in the Supabase SQL Editor. Public signup roles are validated by the `auth.users` trigger and never include `admin`.
 ## Comprehensive Viva Defense & Evaluation Cheat Sheet
 
 > **Audience**: Student Engineering Team presenting to academic examiners, external evaluators, and healthcare reviewers.

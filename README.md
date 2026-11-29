@@ -1,5 +1,7 @@
 # Community Health Worker (CHW) Healthcare Toolkit
 
+> **Demo approval setting:** Automatic approval is for demonstrations only. Disable the live demo approval trigger after the presentation with `drop trigger if exists trg_auto_approve_signup on public.profiles;` in the Supabase SQL Editor. Public signup roles are validated by the `auth.users` trigger and never include `admin`.
+
 An offline-first, clinical decision support Progressive Web App (PWA) designed for frontline Community Health Workers (ASHAs) and Primary Health Centres in rural India (Karnataka & Maharashtra). Built with React 19, Vite 8, Dexie.js (IndexedDB), Supabase (PostgreSQL 16-table schema), Web Crypto AES-GCM 256, and Vercel Serverless AI.
 
 > **Clinical Decision Support Disclaimer**: This application is a decision-support and community triage tool intended for trained community healthcare personnel (ASHAs, ANMs, Medical Officers). Risk predictions follow deterministic algorithms informed by American Heart Association (AHA) and American Diabetes Association (ADA) guidelines. It does not provide autonomous clinical diagnoses, replace diagnostic laboratory testing, or prescribe prescription medications.

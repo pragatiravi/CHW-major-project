@@ -248,6 +248,7 @@ export default function SignInPage({
         useDemoCredentials,
       });
     } catch (error) {
+      if (error?.code) console.error('[auth] Supabase authentication error code:', error.code);
       const friendlyError = mapSupabaseAuthError(error, language);
       setAuthError(friendlyError || error.message || 'Authentication failed. Please verify credentials.');
       setCanResendVerification(error?.code === 'email_not_confirmed' || /email not confirmed/i.test(error?.message || ''));

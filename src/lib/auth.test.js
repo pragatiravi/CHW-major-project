@@ -149,7 +149,7 @@ describe('Authentication & Role Guards', () => {
     });
 
     expect(result.status).toBe('pending');
-    expect(result.message).toContain('pending');
+    expect(result.message).toContain('sign in now');
     signUpSpy.mockRestore();
     upsertSpy.mockRestore();
   });
@@ -177,7 +177,7 @@ describe('Authentication & Role Guards', () => {
     });
 
     expect(result.status).toBe('approved');
-    expect(result.message).toContain('Patient account created successfully');
+    expect(result.message).toContain('sign in now');
     signUpSpy.mockRestore();
     upsertSpy.mockRestore();
   });
@@ -339,7 +339,7 @@ describe('Phase 1: Patient Self-Registration Flow', () => {
     });
 
     expect(result.status).toBe('approved');
-    expect(result.message).toContain('Patient account');
+    expect(result.message).toContain('sign in now');
     signUpSpy.mockRestore();
     upsertSpy.mockRestore();
   });
@@ -368,7 +368,7 @@ describe('Phase 1: Patient Self-Registration Flow', () => {
     });
 
     expect(result.status).toBe('pending');
-    expect(result.message).toContain('pending');
+    expect(result.message).toContain('sign in now');
     signUpSpy.mockRestore();
     upsertSpy.mockRestore();
   });
@@ -538,7 +538,8 @@ describe('Environment Resolution & Vercel Variable Compatibility', () => {
     await expect(signUpWithCredentials({
       email: 'existing@example.com',
       password: 'StrongPassword123!',
-      fullName: 'Existing User'
+      fullName: 'Existing User',
+      role: 'chw'
     })).rejects.toMatchObject({ code: 'user_already_exists' });
 
     signUpSpy.mockRestore();

@@ -93,8 +93,8 @@ CREATE TRIGGER on_auth_user_created
 
 -- 3. Backfill any existing unconfirmed auth users
 UPDATE auth.users
-SET email_confirmed_at = NOW(), confirmed_at = NOW()
-WHERE email_confirmed_at IS NULL;
+SET email_confirmed_at = NOW()
+WHERE email_confirmed_at IS NULL
 
 -- 4. Backfill any existing pending profiles to approved
 UPDATE public.profiles

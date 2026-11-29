@@ -490,20 +490,20 @@ export default function SignInPage({
                   <ShieldCheck size={14} className="text-sky-600" aria-hidden="true" />
                   <span>{mode === 'reset' ? 'Password Reset' : (mode === 'signup' ? 'New Registration' : (mode === 'forgot' ? 'Account Recovery' : 'Secure Login'))}</span>
                 </div>
-                <div className="flex gap-1.5 p-1 bg-slate-100 rounded-lg border border-slate-200">
+                <div className="auth-segmented-control" role="group" aria-label="Account access">
                   <button
                     type="button"
-                    className={`text-xs font-semibold px-3 py-1.5 rounded-md transition-all ${mode === 'signin' ? 'bg-white text-sky-800 shadow-xs' : 'text-slate-600 hover:text-slate-900'}`}
+                    className={`auth-segmented-option ${mode === 'signin' ? 'is-active' : ''}`}
+                    aria-pressed={mode === 'signin'}
                     onClick={() => { setMode('signin'); setAuthError(''); setAuthSuccess(''); }}
-                    style={{ minHeight: '36px' }}
                   >
                     Sign In
                   </button>
                   <button
                     type="button"
-                    className={`text-xs font-semibold px-3 py-1.5 rounded-md transition-all ${mode === 'signup' ? 'bg-white text-sky-800 shadow-xs' : 'text-slate-600 hover:text-slate-900'}`}
+                    className={`auth-segmented-option ${mode === 'signup' ? 'is-active' : ''}`}
+                    aria-pressed={mode === 'signup'}
                     onClick={() => { setMode('signup'); setAuthError(''); setAuthSuccess(''); }}
-                    style={{ minHeight: '36px' }}
                   >
                     Register
                   </button>

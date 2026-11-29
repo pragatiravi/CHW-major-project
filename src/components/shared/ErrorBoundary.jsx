@@ -46,15 +46,9 @@ export default class ErrorBoundary extends Component {
               Something went wrong
             </h1>
             
-            <p className="text-xs text-slate-600 mb-6 leading-relaxed">
-              The application encountered an unexpected issue. Your locally stored screening data is safe in offline storage.
+            <p className="text-sm text-slate-600 mb-6 leading-relaxed">
+              Something unexpected happened. Your saved information is still on this device. Reload the page or return to the home screen.
             </p>
-
-            {this.state.error && (
-              <div className="p-3 mb-6 bg-slate-100 rounded-lg text-left text-3xs font-mono text-slate-700 overflow-x-auto border border-slate-200">
-                <strong>Error:</strong> {this.state.error.toString()}
-              </div>
-            )}
 
             <div className="flex flex-col gap-2.5">
               <button

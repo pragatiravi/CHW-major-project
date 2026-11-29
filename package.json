@@ -8,7 +8,8 @@
     "prebuild": "node scripts/check-env.mjs",
     "build": "node ./node_modules/vite/bin/vite.js build",
     "lint": "node ./node_modules/eslint/bin/eslint.js .",
-    "test": "vitest run",
+    "test": "vitest run --exclude ui-tests/**",
+    "test:ui": "playwright test --config=playwright.config.js",
     "test:watch": "vitest",
     "check:i18n": "node scripts/check-i18n.js",
     "preview": "node ./node_modules/vite/bin/vite.js preview"
@@ -25,6 +26,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.1",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.1",

@@ -28,7 +28,8 @@ import {
   Menu,
   X,
   Download,
-  AlertCircle
+  AlertCircle,
+  MoreHorizontal
 } from 'lucide-react';
 import { useLanguage } from '../shared/LanguageContext';
 import LanguageSwitcher from '../shared/LanguageSwitcher';
@@ -288,32 +289,41 @@ export default function AppShell({
         )}
 
         <div className="shell-topbar-right">
+          <div
+            className={`shell-connectivity-badge network ${syncState.isOnline ? 'online' : 'offline'}`}
+            role="status"
+            aria-label={syncState.isOnline ? t('networkOnline') : t('networkOffline')}
+            title={syncState.isOnline ? t('networkOnline') : t('networkOffline')}
+          >
+            {syncState.isOnline ? <Wifi size={14} aria-hidden="true" /> : <WifiOff size={14} aria-hidden="true" />}
+            <span>{syncState.isOnline ? t('networkOnline') : t('networkOffline')}</span>
+          </div>
           {/* Live Sync Status Indicator */}
-          {(!syncState.isOnline || isOffline) ? (
+          {isOffline || !syncState.isOnline ? (
             <button 
               type="button"
               className="shell-connectivity-badge offline"
               onClick={toggleOffline}
-              title="Offline Mode Active. Click to simulate Cloud Online."
+              title={isOffline && syncState.isOnline ? t('cloudPaused') : t('cloudUnavailable')}
             >
-              <WifiOff size={14} />
-              <span>Offline ({syncState.pendingCount || offlineQueueCount || 0})</span>
+              <Database size={14} />
+              <span>{isOffline && syncState.isOnline ? t('cloudPaused') : t('cloudUnavailable')} ({syncState.pendingCount || offlineQueueCount || 0})</span>
             </button>
           ) : syncState.status === 'syncing' ? (
             <button 
               type="button"
               className="shell-connectivity-badge syncing"
-              title="Synchronizing local mutations with central registry..."
+              title={t('cloudSyncing')}
             >
               <RefreshCw size={14} className="animate-spin text-amber-700" />
-              <span>Syncing...</span>
+              <span>{t('cloudSyncing')}</span>
             </button>
           ) : syncState.status === 'error' ? (
             <button 
               type="button"
               className="shell-connectivity-badge offline"
               onClick={handleManualSync}
-              title={syncState.lastError || 'Sync failed. Click to retry.'}
+              title={syncState.lastError || t('cloudUnavailable')}
             >
               <AlertCircle size={14} />
               <span>Sync Issue ({syncState.pendingCount})</span>
@@ -322,20 +332,20 @@ export default function AppShell({
             <button 
               type="button"
               className="shell-connectivity-badge offline"
-              title="Running in Local-Only Mode (Stored safely on device). No remote cloud database configured."
+              title={t('localOnly')}
             >
               <Database size={14} />
-              <span>Local-Only Mode</span>
+              <span>{t('localOnly')}</span>
             </button>
           ) : (
             <button 
               type="button"
               className="shell-connectivity-badge online"
               onClick={toggleOffline}
-              title={syncState.lastSyncedAt ? `Cloud Connected. Last synced: ${new Date(syncState.lastSyncedAt).toLocaleTimeString()}` : 'Cloud Connected (Live Sync). Click to simulate offline mode.'}
+              title={syncState.lastSyncedAt ? `${t('cloudConnected')}. Last synced: ${new Date(syncState.lastSyncedAt).toLocaleTimeString()}` : t('cloudConnected')}
             >
               <Wifi size={14} />
-              <span>{syncState.pendingCount > 0 ? `${syncState.pendingCount} Pending` : 'Cloud Connected'}</span>
+              <span>{syncState.pendingCount > 0 ? `${syncState.pendingCount} Pending` : t('cloudConnected')}</span>
             </button>
           )}
 
@@ -426,6 +436,31 @@ export default function AppShell({
             </button>
           </div>
         </div>
+        <details className="shell-mobile-actions">
+          <summary className="shell-mobile-actions-trigger" aria-label="More actions">
+            <MoreHorizontal size={20} aria-hidden="true" />
+          </summary>
+          <div className="shell-mobile-actions-menu">
+            <LanguageSwitcher variant="compact" />
+            <button
+              type="button"
+              className="shell-icon-btn"
+              onClick={onOpenNotifications}
+              aria-label={`Open notifications${unreadNotifications ? `, ${unreadNotifications} unread` : ''}`}
+            >
+              <Bell size={16} />
+              {unreadNotifications > 0 && <span className="shell-notif-dot">{unreadNotifications}</span>}
+            </button>
+            <button
+              type="button"
+              className="shell-icon-btn"
+              onClick={toggleTheme}
+              aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+            >
+              {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+            </button>
+          </div>
+        </details>
       </header>
 
       {/* APP BODY */}

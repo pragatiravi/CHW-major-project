@@ -11,6 +11,10 @@ node_modules
 dist
 dist-ssr
 *.local
+.npm-cache/
+artifacts/
+playwright-report/
+test-results/
 .env
 .env.*
 !.env.example

@@ -10,7 +10,7 @@ export default function VoiceInputButton({
   className = '',
   size = 14
 }) {
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const { toastInfo, toastError } = useToast();
   const [isListening, setIsListening] = useState(false);
   const [supported] = useState(() => isSpeechRecognitionSupported());
@@ -23,7 +23,7 @@ export default function VoiceInputButton({
 
   const handleToggleListening = () => {
     if (!supported) {
-      toastError('Voice speech input is not supported by your browser. Please type manually.');
+      toastError(t('voiceUnsupported') || t('voiceInput'));
       return;
     }
 
@@ -34,7 +34,7 @@ export default function VoiceInputButton({
     }
 
     setIsListening(true);
-    toastInfo(`Listening in ${language === 'kn' ? 'Kannada' : language === 'hi' ? 'Hindi' : language === 'mr' ? 'Marathi' : 'English'}... Speak now.`);
+    toastInfo(t('listeningVoice'));
 
     startVoiceRecognition({
       lang: language,
@@ -65,8 +65,8 @@ export default function VoiceInputButton({
           ? 'bg-rose-500 text-white animate-pulse shadow-md border-rose-600' 
           : 'bg-slate-100 text-slate-700 hover:bg-sky-50 hover:text-sky-700'
       } ${className}`}
-      title={isListening ? 'Stop listening' : `${title} (${language.toUpperCase()})`}
-      aria-label={isListening ? 'Stop listening' : title}
+      title={isListening ? t('stopSpeech') : `${title || t('voiceInput')} (${language.toUpperCase()})`}
+      aria-label={isListening ? t('stopSpeech') : (title || t('voiceInput'))}
     >
       {isListening ? <Loader2 size={size} className="animate-spin" /> : <Mic size={size} />}
     </button>

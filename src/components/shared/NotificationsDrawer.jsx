@@ -2,17 +2,17 @@ import { useState } from 'react';
 import { Bell, AlertTriangle, Pill, Calendar, CheckCircle2, X, Trash2, BellRing } from 'lucide-react';
 import { useLanguage } from './LanguageContext';
 
-export default function NotificationsDrawer({ 
-  notifications = [], 
-  onClose, 
-  onMarkAllRead, 
-  onMarkRead, 
-  onDeleteNotification, 
+export default function NotificationsDrawer({
+  notifications = [],
+  onClose,
+  onMarkAllRead,
+  onMarkRead,
+  onDeleteNotification,
   onClearAll,
-  onSelectNotification, 
-  permissionState, 
-  systemNotificationsEnabled, 
-  onToggleSystemNotifications 
+  onSelectNotification,
+  permissionState,
+  systemNotificationsEnabled,
+  onToggleSystemNotifications
 }) {
   const { t } = useLanguage();
   const [filterTab, setFilterTab] = useState('all');
@@ -39,8 +39,8 @@ export default function NotificationsDrawer({
 
   return (
     <div className="drawer-overlay" onClick={onClose}>
-      <div 
-        className="drawer-panel" 
+      <div
+        className="drawer-panel"
         style={{ width: '420px', maxWidth: '90vw' }}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
@@ -60,13 +60,13 @@ export default function NotificationsDrawer({
           </div>
 
           <div className="flex items-center gap-2">
-            <button 
+            <button
               className="btn btn-secondary text-2xs py-1 px-2 font-semibold"
               onClick={onMarkAllRead}
             >
               {t('markAllRead')}
             </button>
-            <button className="btn-icon-xs" onClick={onClose} aria-label="Close notifications"><X size={14} /></button>
+            <button className="btn-icon-xs" onClick={onClose} aria-label={t('close')}><X size={14} /></button>
           </div>
         </div>
 
@@ -87,21 +87,21 @@ export default function NotificationsDrawer({
             className={`pb-2 px-1.5 font-semibold border-b-2 transition-all ${filterTab === 'all' ? 'border-sky-600 text-sky-700' : 'border-transparent text-slate-500 hover:text-slate-700'}`}
             onClick={() => setFilterTab('all')}
           >
-            All ({notifications.length})
+            {t('filterAll')} ({notifications.length})
           </button>
           <button
             type="button"
             className={`pb-2 px-1.5 font-semibold border-b-2 transition-all ${filterTab === 'unread' ? 'border-sky-600 text-sky-700' : 'border-transparent text-slate-500 hover:text-slate-700'}`}
             onClick={() => setFilterTab('unread')}
           >
-            Unread ({notifications.filter(n => !n.read).length})
+            {t('filterUnread')} ({notifications.filter(n => !n.read).length})
           </button>
           <button
             type="button"
             className={`pb-2 px-1.5 font-semibold border-b-2 transition-all ${filterTab === 'highPriority' ? 'border-rose-600 text-rose-700' : 'border-transparent text-slate-500 hover:text-slate-700'}`}
             onClick={() => setFilterTab('highPriority')}
           >
-            High Priority ({notifications.filter(n => n.type === 'CRITICAL_ALERT' || n.type === 'HIGH_RISK' || n.priority === 'high' || n.priority === 'emergency').length})
+            {t('filterHighPriority')} ({notifications.filter(n => n.type === 'CRITICAL_ALERT' || n.type === 'HIGH_RISK' || n.priority === 'high' || n.priority === 'emergency').length})
           </button>
           {notifications.length > 0 && onClearAll && (
             <button
@@ -109,7 +109,7 @@ export default function NotificationsDrawer({
               className="ml-auto text-3xs text-rose-600 hover:underline pb-2 font-medium"
               onClick={onClearAll}
             >
-              Clear all
+              {t('clearAll')}
             </button>
           )}
         </div>
@@ -125,21 +125,20 @@ export default function NotificationsDrawer({
           ) : (
             filteredNotifications.map((n) => (
               <div
-                key={n.id} 
-                className={`notification-list-item p-3 rounded-xl border transition-all cursor-pointer ${
-                  n.read ? 'border-slate-200 bg-white opacity-80' : 'border-sky-300 bg-sky-50/60 shadow-xs'
-                }`}
+                key={n.id}
+                className={`notification-list-item p-3 rounded-xl border transition-all cursor-pointer ${n.read ? 'border-slate-200 bg-white opacity-80' : 'border-sky-300 bg-sky-50/60 shadow-xs'
+                  }`}
               >
                 <button type="button" className="w-full text-left" onClick={() => onSelectNotification?.(n)}>
                   <div className="flex items-start gap-2.5">
                     <div className="mt-0.5">{getIcon(n.type)}</div>
                     <div className="flex-1">
-                    <div className="flex justify-between items-start">
-                      <strong className="text-xs text-slate-900 block leading-snug">{n.titleKey ? t(n.titleKey) : n.title}</strong>
-                      <span className="text-3xs text-slate-400 whitespace-nowrap ml-2">{n.time}</span>
+                      <div className="flex justify-between items-start">
+                        <strong className="text-xs text-slate-900 block leading-snug">{n.titleKey ? t(n.titleKey) : n.title}</strong>
+                        <span className="text-3xs text-slate-400 whitespace-nowrap ml-2">{n.time}</span>
+                      </div>
+                      <p className="text-2xs text-slate-600 mt-1 leading-relaxed">{n.messageKey ? t(n.messageKey) : n.message}</p>
                     </div>
-                    <p className="text-2xs text-slate-600 mt-1 leading-relaxed">{n.messageKey ? t(n.messageKey) : n.message}</p>
-                  </div>
                   </div>
                 </button>
                 <div className="flex justify-end gap-2 mt-2">

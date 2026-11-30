@@ -1,6 +1,8 @@
 import { PieChart, BarChart2, Users } from 'lucide-react';
+import { useLanguage } from '../shared/LanguageContext';
 
 export default function AnalyticsCharts({ patients, chwList }) {
+  const { t } = useLanguage();
   // 1. Calculate Disease Prevalence
   let htCount = 0;
   let dbCount = 0;
@@ -34,13 +36,13 @@ export default function AnalyticsCharts({ patients, chwList }) {
       {/* Chart 1: Disease Prevalence Breakdown */}
       <div className="card-box bg-secondary border-slate-800">
         <h4 className="chart-card-title flex items-center gap-1">
-          <PieChart size={16} className="text-indigo-400" /> Chronic Disease Prevalence Distribution
+          <PieChart size={16} className="text-indigo-400" /> {t('chartPrevTitle')}
         </h4>
         
         <div className="progress-bars-container mt-4 space-y-3">
           <div>
             <div className="flex justify-between text-xs mb-1">
-              <span className="text-rose-400 font-bold">Hypertension Only</span>
+              <span className="text-rose-400 font-bold">{t('chartHypertension')}</span>
               <span>{htCount} ({Math.round((htCount / total) * 100)}%)</span>
             </div>
             <div className="progress-track">
@@ -50,7 +52,7 @@ export default function AnalyticsCharts({ patients, chwList }) {
 
           <div>
             <div className="flex justify-between text-xs mb-1">
-              <span className="text-amber-400 font-bold">Diabetes Only</span>
+              <span className="text-amber-400 font-bold">{t('chartDiabetes')}</span>
               <span>{dbCount} ({Math.round((dbCount / total) * 100)}%)</span>
             </div>
             <div className="progress-track">
@@ -60,7 +62,7 @@ export default function AnalyticsCharts({ patients, chwList }) {
 
           <div>
             <div className="flex justify-between text-xs mb-1">
-              <span className="text-purple-400 font-bold">Comorbid (Both HTN & Diabetes)</span>
+              <span className="text-purple-400 font-bold">{t('chartComorbid')}</span>
               <span>{bothCount} ({Math.round((bothCount / total) * 100)}%)</span>
             </div>
             <div className="progress-track">
@@ -70,7 +72,7 @@ export default function AnalyticsCharts({ patients, chwList }) {
 
           <div>
             <div className="flex justify-between text-xs mb-1">
-              <span className="text-emerald-400 font-bold">Low Risk / Healthy</span>
+              <span className="text-emerald-400 font-bold">{t('lowRisk')}</span>
               <span>{normalCount} ({Math.round((normalCount / total) * 100)}%)</span>
             </div>
             <div className="progress-track">
@@ -83,7 +85,7 @@ export default function AnalyticsCharts({ patients, chwList }) {
       {/* Chart 2: Age Group Risk Distribution */}
       <div className="card-box bg-secondary border-slate-800">
         <h4 className="chart-card-title flex items-center gap-1">
-          <BarChart2 size={16} className="text-emerald-400" /> Patient Age Demographics
+          <BarChart2 size={16} className="text-emerald-400" /> {t('chartAgeTitle')}
         </h4>
 
         <div className="histogram-bars-container mt-6 flex items-end justify-between h-36 px-4">
@@ -94,7 +96,7 @@ export default function AnalyticsCharts({ patients, chwList }) {
               <div key={group} className="flex flex-col items-center gap-1 flex-1">
                 <span className="text-xs font-bold text-white">{count}</span>
                 <div className="histogram-bar bg-gradient-to-t from-indigo-600 to-indigo-400 w-10 rounded-t-md transition-all duration-500" style={{ height: `${heightPercent}%` }}></div>
-                <span className="text-2xs text-gray-400 mt-1">{group} yrs</span>
+                <span className="text-2xs text-gray-400 mt-1">{group} {t('yrsLabel')}</span>
               </div>
             );
           })}
@@ -104,7 +106,7 @@ export default function AnalyticsCharts({ patients, chwList }) {
       {/* Chart 3: CHW Field Activity Metrics */}
       <div className="card-box bg-secondary border-slate-800 col-span-2">
         <h4 className="chart-card-title flex items-center gap-1">
-          <Users size={16} className="text-blue-400" /> CHW Field Performance Metrics
+          <Users size={16} className="text-blue-400" /> {t('chwCaseloadTitle')}
         </h4>
 
         <div className="chw-metrics-grid grid-3-col gap-3 mt-4">
@@ -115,11 +117,11 @@ export default function AnalyticsCharts({ patients, chwList }) {
                   <strong className="text-white text-sm">{chw.name}</strong>
                   <div className="text-2xs text-gray-400">{chw.zone}</div>
                 </div>
-                <span className="badge badge-success text-2xs">Active</span>
+                <span className="badge badge-success text-2xs">{t('chartStatusActive')}</span>
               </div>
               <div className="grid-2-col gap-2 mt-3 pt-2 border-t border-slate-800 text-xs">
-                <div><span>Patients:</span> <strong>{chw.totalPatients}</strong></div>
-                <div><span>Screenings:</span> <strong>{chw.screeningsDone}</strong></div>
+                <div><span>{t('chartPatientsCount')}</span> <strong>{chw.totalPatients}</strong></div>
+                <div><span>{t('chartScreeningsCount')}</span> <strong>{chw.screeningsDone}</strong></div>
               </div>
             </div>
           ))}

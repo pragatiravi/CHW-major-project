@@ -294,21 +294,21 @@ export default function HealthAssistantChat({
     stopSpeech();
     speakText(text, {
       lang: language,
-      onVoiceUnavailable: (missingLang) => {
-        toastWarning(`Notice: Regional voice for "${missingLang}" not found on device. Audio will play via default voice.`);
+      onVoiceUnavailable: () => {
+        toastWarning(t('chatVoiceUnavailable'));
       }
     });
   };
 
   const handleGenerateEmergencyReport = (msg) => {
     const reportData = {
-      patientName: patientContext?.name || 'Frontline Patient',
+      patientName: patientContext?.name || t('chatDefaultPatient'),
       patientId: patientContext?.id || patientContext?.legacy_id || 'ID-EMERGENCY',
-      village: patientContext?.village || 'Community Ward',
-      trigger: msg.matchedKeyword || msg.redFlagCategory || 'Critical Vitals / Symptoms',
+      village: patientContext?.village || t('chatDefaultVillage'),
+      trigger: msg.matchedKeyword || msg.redFlagCategory || t('criticalRisk'),
       detectedAt: new Date().toLocaleString(),
-      reportedBy: currentUser?.name || 'CHW Healthcare Assistant',
-      adviceGiven: 'Immediate 108 Emergency Ambulance Dispatch'
+      reportedBy: currentUser?.name || t('chatAssistantTitle'),
+      adviceGiven: t('chatDefaultAdvice')
     };
 
     if (onGenerateEmergencySlip) {
@@ -351,11 +351,11 @@ export default function HealthAssistantChat({
             type="button"
             className="chat-mode-toggle-btn"
             onClick={handleClearChat}
-            aria-label="Clear chat conversation"
-            title="Clear current conversation"
+            aria-label={t('clearConversationButton')}
+            title={t('chatClearTitle')}
           >
             <RotateCcw size={12} />
-            <span>{t('clearConversationButton') || 'Clear'}</span>
+            <span>{t('clearConversationButton')}</span>
           </button>
         </div>
       </div>
@@ -396,14 +396,14 @@ export default function HealthAssistantChat({
                   
                   {msg.matchedKeyword && (
                     <div className="emergency-matched-trigger">
-                      <strong>Trigger Keyword:</strong> <code>{msg.matchedKeyword}</code>
+                      <strong>{t('chatTriggerKeyword')}</strong> <code>{msg.matchedKeyword}</code>
                     </div>
                   )}
 
                   <div className="emergency-action-buttons">
                     <a href="tel:108" className="btn-call-108" role="button">
                       <PhoneCall size={18} />
-                      <span>{msg.emergencyData?.callBtn || 'Call 108 Ambulance Now'}</span>
+                      <span>{msg.emergencyData?.callBtn || t('sos')}</span>
                     </a>
 
                     <button 
@@ -412,7 +412,7 @@ export default function HealthAssistantChat({
                       onClick={() => handleGenerateEmergencyReport(msg)}
                     >
                       <FileText size={16} />
-                      <span>{msg.emergencyData?.reportBtn || 'Generate Emergency Report'}</span>
+                      <span>{msg.emergencyData?.reportBtn || t('refer')}</span>
                     </button>
                   </div>
                 </div>
@@ -451,8 +451,8 @@ export default function HealthAssistantChat({
                       type="button" 
                       className="bubble-audio-btn"
                       onClick={() => handleCopyMessage(msg.id, msg.text)}
-                      aria-label="Copy message text"
-                      title="Copy advice"
+                      aria-label={t('chatCopyLabel')}
+                      title={t('copyResponseButton')}
                       style={{ padding: '3px 5px', fontSize: '11px', display: 'flex', alignItems: 'center' }}
                     >
                       {copiedMsgId === msg.id ? <CheckCircle2 size={13} color="#059669" /> : <Copy size={13} />}
@@ -461,8 +461,8 @@ export default function HealthAssistantChat({
                       type="button" 
                       className="bubble-audio-btn"
                       onClick={() => handleReadAloud(msg.text)}
-                      aria-label="Listen to message aloud"
-                      title="Read advice aloud"
+                      aria-label={t('speechReadAloudButton')}
+                      title={t('speechReadAloudButton')}
                       style={{ padding: '3px 5px', fontSize: '11px', display: 'flex', alignItems: 'center' }}
                     >
                       <Volume2 size={13} />
@@ -471,8 +471,8 @@ export default function HealthAssistantChat({
                       type="button"
                       className="bubble-audio-btn"
                       onClick={() => handleRateMessage(msg.id, 'up', msg.topic, msg.source)}
-                      aria-label="Helpful answer"
-                      title="Mark helpful"
+                      aria-label={t('chatHelpfulLabel')}
+                      title={t('chatHelpfulLabel')}
                       style={{ 
                         padding: '3px 5px', 
                         fontSize: '11px', 
@@ -487,8 +487,8 @@ export default function HealthAssistantChat({
                       type="button"
                       className="bubble-audio-btn"
                       onClick={() => handleRateMessage(msg.id, 'down', msg.topic, msg.source)}
-                      aria-label="Unhelpful answer"
-                      title="Mark unhelpful"
+                      aria-label={t('chatUnhelpfulLabel')}
+                      title={t('chatUnhelpfulLabel')}
                       style={{ 
                         padding: '3px 5px', 
                         fontSize: '11px', 
@@ -568,16 +568,11 @@ export default function HealthAssistantChat({
           <input 
             type="text"
             className="chat-text-input"
-            placeholder={
-              language === 'kn' ? 'ಆರೋಗ್ಯ ಪ್ರಶ್ನೆ ಅಥವಾ ಲಕ್ಷಣಗಳನ್ನು ಬರೆಯಿರಿ...' :
-              language === 'hi' ? 'स्वास्थ्य प्रश्न या लक्षण यहां लिखें...' :
-              language === 'mr' ? 'आरोग्य प्रश्न किंवा लक्षणे येथे लिहा...' :
-              'Ask a health question or describe symptoms...'
-            }
+            placeholder={t('chatInputPlaceholderText')}
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
             disabled={isTyping}
-            aria-label="Health question input"
+            aria-label={t('chatInputPlaceholderText')}
           />
 
           <VoiceInputButton 
@@ -591,7 +586,7 @@ export default function HealthAssistantChat({
             type="submit" 
             className="chat-send-btn"
             disabled={!inputText.trim() || isTyping}
-            aria-label="Send health query"
+            aria-label={t('chatSendLabel')}
           >
             <Send size={18} />
           </button>
@@ -605,13 +600,13 @@ export default function HealthAssistantChat({
             <div className="modal-header emergency-header">
               <div className="emergency-title-box">
                 <AlertTriangle size={24} color="#dc2626" />
-                <h3>EMERGENCY REFERRAL SLIP</h3>
+                <h3>{t('chatSlipTitle')}</h3>
               </div>
               <button 
                 type="button" 
-                className="btn-icon" 
+                className="btn-icon close-btn" 
                 onClick={() => setActiveEmergencySlip(null)}
-                aria-label="Close slip"
+                aria-label={t('close')}
               >
                 ✕
               </button>
@@ -619,31 +614,31 @@ export default function HealthAssistantChat({
 
             <div className="emergency-slip-content">
               <div className="emergency-notice-banner">
-                HANDOVER THIS SLIP TO 108 AMBULANCE PARAMEDIC / EMERGENCY CASUALTY OFFICER
+                {t('chatSlipNotice')}
               </div>
 
               <div className="emergency-details-grid">
-                <div><strong>Patient Name:</strong> {activeEmergencySlip.patientName}</div>
-                <div><strong>Identifier:</strong> {activeEmergencySlip.patientId}</div>
-                <div><strong>Village / Ward:</strong> {activeEmergencySlip.village}</div>
-                <div><strong>Timestamp:</strong> {activeEmergencySlip.detectedAt}</div>
+                <div><strong>{t('chatSlipPatientName')}</strong> {activeEmergencySlip.patientName}</div>
+                <div><strong>{t('chatSlipId')}</strong> {activeEmergencySlip.patientId}</div>
+                <div><strong>{t('chatSlipVillage')}</strong> {activeEmergencySlip.village}</div>
+                <div><strong>{t('chatSlipTime')}</strong> {activeEmergencySlip.detectedAt}</div>
                 <div className="full-width">
-                  <strong>Triggered Red Flag:</strong> 
+                  <strong>{t('chatSlipTrigger')}</strong> 
                   <span className="badge badge-risk-critical" style={{ marginLeft: '8px' }}>
                     {activeEmergencySlip.trigger}
                   </span>
                 </div>
                 <div className="full-width">
-                  <strong>Initial Directive:</strong> {activeEmergencySlip.adviceGiven}
+                  <strong>{t('chatSlipDirective')}</strong> {activeEmergencySlip.adviceGiven}
                 </div>
                 <div className="full-width">
-                  <strong>Prepared By:</strong> {activeEmergencySlip.reportedBy}
+                  <strong>{t('chatSlipPreparedBy')}</strong> {activeEmergencySlip.reportedBy}
                 </div>
               </div>
 
               <div className="emergency-slip-actions">
                 <a href="tel:108" className="btn btn-primary" style={{ backgroundColor: '#dc2626', borderColor: '#b91c1c' }}>
-                  <PhoneCall size={16} /> Dial 108
+                  <PhoneCall size={16} /> {t('chatSlipDial108')}
                 </a>
                 <button 
                   type="button" 
@@ -652,14 +647,14 @@ export default function HealthAssistantChat({
                     window.print();
                   }}
                 >
-                  <FileText size={16} /> Print Slip
+                  <FileText size={16} /> {t('chatSlipPrint')}
                 </button>
                 <button 
                   type="button" 
                   className="btn btn-secondary"
                   onClick={() => setActiveEmergencySlip(null)}
                 >
-                  Close
+                  {t('close')}
                 </button>
               </div>
             </div>

@@ -67,13 +67,13 @@ export default function AdminPortal({
         health: { ai: { isConfigured: Boolean(result.model), model: result.model } },
         chatResponse: { source: result.ok ? 'online_ai' : 'error', model: result.model, reply: result.upstreamMessage, upstreamStatus: result.upstreamStatus },
         latencyMs: result.latencyMs ?? latency,
-        error: result.ok ? null : result.upstreamMessage || 'AI connection check failed.'
+        error: result.ok ? null : result.upstreamMessage || t('adminAiCheckFailed')
       });
-      if (result.ok) toastSuccess(`AI connected via ${result.model} in ${result.latencyMs}ms`);
-      else toastError(`AI connection failed (${result.upstreamStatus || 'network'}): ${result.upstreamMessage}`);
+      if (result.ok) toastSuccess(t('adminAiConnectedToast').replace('{model}', result.model).replace('{ms}', result.latencyMs));
+      else toastError(t('adminAiFailedToast').replace('{status}', result.upstreamStatus || t('adminAiNetwork')).replace('{msg}', result.upstreamMessage));
     } catch (error) {
       setAiTestState({ testing: false, health: null, chatResponse: null, latencyMs: null, error: error.message });
-      toastError(`AI connection check failed: ${error.message}`);
+      toastError(`${t('adminAiCheckFailed')}: ${error.message}`);
     }
   };
 
@@ -151,7 +151,7 @@ export default function AdminPortal({
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    toastSuccess('HL7 FHIR R4 Bundle JSON downloaded successfully!');
+    toastSuccess(t('adminFhirDownloaded'));
   };
 
   const handleAddHospital = (e) => {
@@ -161,14 +161,14 @@ export default function AdminPortal({
     const hospObj = {
       id: 'HOSP-' + Math.floor(100 + Math.random() * 900),
       name: newHospName,
-      type: 'Community Health Center',
-      address: 'Primary Health Sector',
+      type: t('adminFacilityTypeDefault'),
+      address: t('adminFacilityAddressDefault'),
       phone: newHospPhone,
       distanceKm: 5.0,
-      emergencyRoute: 'Direct Sub-District Corridor',
+      emergencyRoute: t('adminFacilityRouteDefault'),
       bedsAvailable: parseInt(newHospBeds),
-      specialties: ['General Medicine', 'Diabetes Care', 'Cardiology Triage'],
-      leadDoctor: 'Dr. Medical Lead',
+      specialties: [t('adminSpecGeneral'), t('adminSpecDiabetes'), t('adminSpecCardio')],
+      leadDoctor: t('adminLeadDoctorDefault'),
       latitude: 18.52,
       longitude: 73.85
     };
@@ -176,7 +176,7 @@ export default function AdminPortal({
     setHospitals(prev => [...prev, hospObj]);
     setNewHospName('');
     setShowAddHospital(false);
-    toastSuccess(`Facility ${newHospName} added to registry!`);
+    toastSuccess(t('adminFacilityAdded').replace('{name}', newHospName));
   };
 
   useEffect(() => {
@@ -189,14 +189,14 @@ export default function AdminPortal({
       })
       .catch(err => {
         console.warn('Could not fetch profiles:', err);
-        toastError('Failed to load staff profiles from central database.');
+        toastError(t('adminLoadProfilesFailed'));
       })
       .finally(() => {
         if (active) setLoadingProfiles(false);
       });
 
     return () => { active = false; };
-  }, [activeTab, toastError]);
+  }, [activeTab, toastError, t]);
 
   const handleUpdateStatus = async (profileId, newStatus) => {
     const target = profiles.find(p => p.id === profileId);
@@ -204,9 +204,9 @@ export default function AdminPortal({
     try {
       await updateProfileRoleAndStatus(profileId, target.role, newStatus);
       setProfiles(prev => prev.map(p => p.id === profileId ? { ...p, status: newStatus } : p));
-      toastSuccess(`Account for ${target.full_name || 'Staff'} updated to ${newStatus}.`);
+      toastSuccess(t('adminStatusUpdated').replace('{name}', target.full_name || t('adminStaffUser')).replace('{status}', t(`status_${newStatus}`) || newStatus));
     } catch (err) {
-      toastError(`Failed to update status: ${err.message || 'Operation failed'}`);
+      toastError(t('adminStatusUpdateFailed').replace('{msg}', err.message || t('adminOpFailed')));
     }
   };
 
@@ -216,9 +216,9 @@ export default function AdminPortal({
     try {
       await updateProfileRoleAndStatus(profileId, newRole, target.status);
       setProfiles(prev => prev.map(p => p.id === profileId ? { ...p, role: newRole } : p));
-      toastInfo(`Role updated to ${newRole.toUpperCase()} for ${target.full_name || 'Staff'}.`);
+      toastInfo(t('adminRoleUpdated').replace('{role}', newRole.toUpperCase()).replace('{name}', target.full_name || t('adminStaffUser')));
     } catch (err) {
-      toastError(`Failed to update role: ${err.message || 'Operation failed'}`);
+      toastError(t('adminRoleUpdateFailed').replace('{msg}', err.message || t('adminOpFailed')));
     }
   };
 
@@ -231,8 +231,8 @@ export default function AdminPortal({
             <Settings size={22} />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-slate-900">{t('systemHealthTitle') || 'System Administration & Governance'}</h1>
-            <p className="text-xs text-slate-500">{t('appSubtitle') || 'Manage hospital facilities, user access roles, CDSS cutoffs, and FHIR interoperability'}</p>
+            <h1 className="text-xl font-bold text-slate-900">{t('adminSystemTitle')}</h1>
+            <p className="text-xs text-slate-500">{t('adminSystemSubtitle')}</p>
           </div>
         </div>
 
@@ -243,27 +243,27 @@ export default function AdminPortal({
         <div className="space-y-6">
           <div className="grid-4-col gap-4">
             <div className="metric-box border-l-4 border-l-purple-600">
-              <span className="metric-label">{t('assignedPatients') || 'Registered Cohort'}</span>
+              <span className="metric-label">{t('adminRegisteredCohort')}</span>
               <div className="metric-value">{patients.length}</div>
-              <span className="metric-sub">Active community records</span>
+              <span className="metric-sub">{t('adminActiveRecords')}</span>
             </div>
 
             <div className="metric-box border-l-4 border-l-sky-600">
-              <span className="metric-label">Field Staff Users</span>
+              <span className="metric-label">{t('adminFieldStaffUsers')}</span>
               <div className="metric-value text-sky-700">{profiles.length || 5}</div>
-              <span className="metric-sub">{profiles.filter(p => p.role === 'chw').length || 2} CHWs • {profiles.filter(p => p.role === 'doctor').length || 1} Clinicians</span>
+              <span className="metric-sub">{t('adminStaffBreakdown').replace('{chws}', profiles.filter(p => p.role === 'chw').length || 2).replace('{docs}', profiles.filter(p => p.role === 'doctor').length || 1)}</span>
             </div>
 
             <div className="metric-box border-l-4 border-l-indigo-600">
-              <span className="metric-label">Hospital Facilities</span>
+              <span className="metric-label">{t('adminHospitalFacilities')}</span>
               <div className="metric-value text-indigo-700">{hospitals.length}</div>
-              <span className="metric-sub">{hospitals.reduce((acc, h) => acc + h.bedsAvailable, 0)} Total Beds</span>
+              <span className="metric-sub">{t('adminTotalBeds').replace('{count}', hospitals.reduce((acc, h) => acc + h.bedsAvailable, 0))}</span>
             </div>
 
             <div className="metric-box border-l-4 border-l-emerald-600">
-              <span className="metric-label">FHIR R4 Schema Health</span>
+              <span className="metric-label">{t('adminFhirHealth')}</span>
               <div className="metric-value text-emerald-700">100%</div>
-              <span className="metric-sub">LOINC 85354-9 / 2339-0 Validated</span>
+              <span className="metric-sub">{t('adminLoincValidated')}</span>
             </div>
           </div>
 
@@ -275,8 +275,8 @@ export default function AdminPortal({
                   <Bot size={20} />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900">AI Health Assistant Service & Connectivity</h3>
-                  <p className="text-3xs text-slate-500">Live verification of Google Gemini API keys, active model, and /api/chat latency</p>
+                  <h3 className="text-sm font-bold text-slate-900">{t('adminAiServiceTitle')}</h3>
+                  <p className="text-3xs text-slate-500">{t('adminAiServiceSub')}</p>
                 </div>
               </div>
 
@@ -284,18 +284,17 @@ export default function AdminPortal({
                 type="button"
                 onClick={handleTestAIConnection}
                 disabled={aiTestState.testing}
-                className="btn btn-primary text-xs py-2 px-3.5 flex items-center gap-2 font-semibold shadow-xs"
-                style={{ minHeight: '44px' }}
+                className="btn btn-primary text-xs flex items-center gap-2 font-semibold shadow-xs"
               >
                 {aiTestState.testing ? (
                   <>
                     <RefreshCw size={14} className="animate-spin" />
-                    <span>Checking Gemini connection...</span>
+                    <span>{t('adminAiChecking')}</span>
                   </>
                 ) : (
                   <>
                     <Sparkles size={14} />
-                    <span>Test AI Connection</span>
+                    <span>{t('adminAiTestBtn')}</span>
                   </>
                 )}
               </button>
@@ -305,17 +304,17 @@ export default function AdminPortal({
             {aiTestState.health && (
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 bg-slate-50 rounded-lg border border-slate-200 text-xs">
                 <div>
-                  <span className="text-3xs text-slate-500 uppercase font-mono block">AI Configuration</span>
+                  <span className="text-3xs text-slate-500 uppercase font-mono block">{t('adminAiConfig')}</span>
                   <strong className={aiTestState.health?.ai?.isConfigured ? 'text-emerald-700' : 'text-amber-700'}>
-                    {aiTestState.health?.ai?.isConfigured ? '✓ Configured' : '⚠ Missing API Key'}
+                    {aiTestState.health?.ai?.isConfigured ? t('adminAiConfigured') : t('adminAiMissingKey')}
                   </strong>
                 </div>
                 <div>
-                  <span className="text-3xs text-slate-500 uppercase font-mono block">Active Model</span>
+                  <span className="text-3xs text-slate-500 uppercase font-mono block">{t('adminAiActiveModel')}</span>
                   <strong className="text-slate-800 font-mono text-2xs">{aiTestState.health?.ai?.model || 'gemini-3.5-flash-lite'}</strong>
                 </div>
                 <div>
-                  <span className="text-3xs text-slate-500 uppercase font-mono block">Round-Trip Latency</span>
+                  <span className="text-3xs text-slate-500 uppercase font-mono block">{t('adminAiLatency')}</span>
                   <strong className="text-slate-800">{aiTestState.latencyMs ? `${aiTestState.latencyMs}ms` : '--'}</strong>
                 </div>
               </div>
@@ -324,9 +323,9 @@ export default function AdminPortal({
             {aiTestState.chatResponse && (
               <div className="p-3.5 rounded-lg border border-slate-200 bg-white text-xs space-y-1.5">
                 <div className="flex justify-between items-center text-3xs font-mono text-slate-500">
-                  <span>Deep Gemini connection diagnostic</span>
+                  <span>{t('adminAiDiagnostic')}</span>
                   <span className={`px-2 py-0.5 rounded font-bold uppercase ${aiTestState.chatResponse.source === 'online_ai' ? 'bg-emerald-100 text-emerald-800' : 'bg-sky-100 text-sky-800'}`}>
-                    Source: {aiTestState.chatResponse.source || 'Verified Protocol'}
+                    {t('adminAiSource')}: {aiTestState.chatResponse.source || t('adminAiVerifiedProtocol')}
                   </span>
                 </div>
                 <p className="text-slate-800 leading-relaxed font-sans text-xs bg-slate-50 p-2.5 rounded border border-slate-100">
@@ -338,7 +337,7 @@ export default function AdminPortal({
             {aiTestState.error && (
               <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2">
                 <AlertTriangle size={16} className="text-rose-600 flex-shrink-0" />
-                <span>Test Failed: {aiTestState.error}</span>
+                <span>{t('adminAiTestFailed')}: {aiTestState.error}</span>
               </div>
             )}
           </div>
@@ -357,98 +356,99 @@ export default function AdminPortal({
         <div className="card-box space-y-4">
           <div className="flex justify-between items-center flex-wrap gap-2">
             <div>
-              <h3 className="text-base font-bold text-slate-900">User Access & Role Management</h3>
-              <p className="text-xs text-slate-500">Approve pending signups and assign operational role permissions</p>
+              <h3 className="text-base font-bold text-slate-900">{t('adminUsersTitle')}</h3>
+              <p className="text-xs text-slate-500">{t('adminUsersSub')}</p>
             </div>
-            <span className="badge badge-primary text-xs font-mono">{profiles.length} Total Registered Staff</span>
+            <span className="badge badge-primary text-xs font-mono">{t('adminTotalStaff').replace('{count}', profiles.length)}</span>
           </div>
 
           {loadingProfiles ? (
-            <div className="p-8 text-center text-slate-400 text-xs">Loading staff profiles from database...</div>
+            <div className="p-8 text-center text-slate-400 text-xs">{t('adminLoadingProfiles')}</div>
           ) : (
             <div className="table-responsive">
               <table className="custom-table">
                 <thead>
                   <tr>
-                    <th>Staff Name & Email</th>
-                    <th>Subcenter / Facility</th>
-                    <th>Assigned Role</th>
-                    <th>Account Status</th>
-                    <th>Governance Action</th>
+                    <th>{t('adminColStaff')}</th>
+                    <th>{t('adminColFacility')}</th>
+                    <th>{t('adminColRole')}</th>
+                    <th>{t('adminColStatus')}</th>
+                    <th>{t('adminColAction')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {profiles.map(p => (
                     <tr key={p.id}>
                       <td>
-                        <strong>{p.full_name || 'Staff User'}</strong>
+                        <strong>{p.full_name || t('adminStaffUser')}</strong>
                         <div className="text-2xs text-slate-500 font-mono">{p.email || p.id}</div>
                       </td>
-                      <td className="text-xs text-slate-700">{p.subcenter || 'Primary Health Subcenter'}</td>
+                      <td className="text-xs text-slate-700">{p.subcenter || t('adminSubcenterDefault')}</td>
                       <td>
                         <select
-                          className="form-select text-xs py-1 px-2 border rounded"
+                          className="form-select text-xs border rounded"
                           value={p.role || 'chw'}
                           onChange={(e) => handleUpdateRole(p.id, e.target.value)}
+                          aria-label={t('adminColRole')}
                         >
-                          <option value="chw">CHW Field Worker</option>
-                          <option value="doctor">Medical Officer (Doctor)</option>
-                          <option value="supervisor">Health Supervisor</option>
-                          <option value="admin">System Administrator</option>
+                          <option value="chw">{t('roleChwOption')}</option>
+                          <option value="doctor">{t('roleDoctorOption')}</option>
+                          <option value="supervisor">{t('roleSupervisorOption')}</option>
+                          <option value="admin">{t('roleAdminOption')}</option>
                         </select>
                       </td>
                       <td>
                         {p.status === 'approved' && (
                           <span className="badge badge-risk-low flex items-center gap-1 w-fit">
-                            <CheckCircle2 size={12} /> Approved
+                            <CheckCircle2 size={12} /> {t('status_approved')}
                           </span>
                         )}
                         {p.status === 'pending' && (
                           <span className="badge badge-risk-high flex items-center gap-1 w-fit">
-                            <Shield size={12} /> Pending Approval
+                            <Shield size={12} /> {t('status_pending')}
                           </span>
                         )}
                         {p.status === 'suspended' && (
                           <span className="badge badge-risk-high flex items-center gap-1 w-fit" style={{ background: '#fef3c7', color: '#92400e', borderColor: '#fcd34d' }}>
-                            <Ban size={12} /> Suspended
+                            <Ban size={12} /> {t('status_suspended')}
                           </span>
                         )}
                         {p.status === 'rejected' && (
                           <span className="badge badge-risk-critical flex items-center gap-1 w-fit">
-                            <UserX size={12} /> Rejected
+                            <UserX size={12} /> {t('status_rejected')}
                           </span>
                         )}
                       </td>
                       <td>
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-1.5 flex-wrap">
                           {p.status !== 'approved' && (
                             <button
                               type="button"
-                              className="btn btn-primary text-2xs py-1 px-2 flex items-center gap-1"
+                              className="btn btn-primary text-xs flex items-center gap-1"
                               onClick={() => handleUpdateStatus(p.id, 'approved')}
-                              title="Approve staff account"
+                              title={t('adminApproveTitle')}
                             >
-                              <UserCheck size={13} /> Approve
+                              <UserCheck size={14} /> {t('adminApproveBtn')}
                             </button>
                           )}
                           {p.status === 'approved' && (
                             <button
                               type="button"
-                              className="btn btn-secondary text-2xs py-1 px-2 flex items-center gap-1"
+                              className="btn btn-secondary text-xs flex items-center gap-1"
                               onClick={() => handleUpdateStatus(p.id, 'suspended')}
-                              title="Suspend staff account"
+                              title={t('adminSuspendTitle')}
                             >
-                              <Ban size={13} /> Suspend
+                              <Ban size={14} /> {t('adminSuspendBtn')}
                             </button>
                           )}
                           {p.status !== 'rejected' && (
                             <button
                               type="button"
-                              className="btn btn-danger-outline text-2xs py-1 px-2 flex items-center gap-1"
+                              className="btn btn-danger-outline text-xs flex items-center gap-1"
                               onClick={() => handleUpdateStatus(p.id, 'rejected')}
-                              title="Reject staff account"
+                              title={t('adminRejectTitle')}
                             >
-                              <UserX size={13} /> Reject
+                              <UserX size={14} /> {t('adminRejectBtn')}
                             </button>
                           )}
                         </div>
@@ -465,10 +465,10 @@ export default function AdminPortal({
       {/* TAB: HOSPITALS */}
       {activeTab === 'hospitals' && (
         <div className="card-box space-y-4">
-          <div className="flex justify-between items-center">
-            <h3 className="text-base font-bold text-slate-900">Hospital Facilities Registry</h3>
-            <button className="btn btn-primary text-xs" onClick={() => setShowAddHospital(!showAddHospital)}>
-              <Plus size={14} /> Add Facility
+          <div className="flex justify-between items-center flex-wrap gap-2">
+            <h3 className="text-base font-bold text-slate-900">{t('adminHospitalsTitle')}</h3>
+            <button type="button" className="btn btn-primary text-xs" onClick={() => setShowAddHospital(!showAddHospital)}>
+              <Plus size={14} /> {t('adminAddFacilityBtn')}
             </button>
           </div>
 
@@ -476,19 +476,19 @@ export default function AdminPortal({
             <form onSubmit={handleAddHospital} className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-3">
               <div className="grid-3-col gap-3">
                 <div className="form-group">
-                  <label className="form-label">Hospital Name</label>
-                  <input type="text" value={newHospName} onChange={(e) => setNewHospName(e.target.value)} className="form-input text-xs" placeholder="e.g. Sub-District Hospital" required />
+                  <label className="form-label">{t('adminHospitalNameLabel')}</label>
+                  <input type="text" value={newHospName} onChange={(e) => setNewHospName(e.target.value)} className="form-input text-xs" placeholder={t('adminHospitalNamePlaceholder')} required />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Available Beds</label>
+                  <label className="form-label">{t('adminAvailableBedsLabel')}</label>
                   <input type="number" value={newHospBeds} onChange={(e) => setNewHospBeds(e.target.value)} className="form-input text-xs" />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Emergency Phone</label>
+                  <label className="form-label">{t('adminEmergencyPhoneLabel')}</label>
                   <input type="text" value={newHospPhone} onChange={(e) => setNewHospPhone(e.target.value)} className="form-input text-xs" />
                 </div>
               </div>
-              <button type="submit" className="btn btn-primary text-xs">Register Facility</button>
+              <button type="submit" className="btn btn-primary text-xs">{t('adminRegisterFacilityBtn')}</button>
             </form>
           )}
 
@@ -497,10 +497,10 @@ export default function AdminPortal({
               <div key={h.id} className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
                 <div className="flex justify-between items-start">
                   <strong className="text-sm text-slate-900">{h.name}</strong>
-                  <span className="badge badge-primary">{h.bedsAvailable} Beds</span>
+                  <span className="badge badge-primary">{t('adminBedsCount').replace('{count}', h.bedsAvailable)}</span>
                 </div>
-                <p className="text-xs text-slate-500">{h.address} • Phone: {h.phone}</p>
-                <div className="text-2xs text-slate-600">Lead: {h.leadDoctor} • Route: {h.emergencyRoute}</div>
+                <p className="text-xs text-slate-500">{h.address} • {t('adminPhoneLabel')}: {h.phone}</p>
+                <div className="text-2xs text-slate-600">{t('adminLeadLabel')}: {h.leadDoctor} • {t('adminRouteLabel')}: {h.emergencyRoute}</div>
               </div>
             ))}
           </div>
@@ -510,12 +510,12 @@ export default function AdminPortal({
       {/* TAB: CLINICAL SCORING THRESHOLDS */}
       {activeTab === 'ml_config' && (
         <div className="card-box space-y-4">
-          <h3 className="text-base font-bold text-slate-900">Clinical Decision Support System (CDSS) Cutoffs</h3>
-          <p className="text-xs text-slate-500">Calibrate systolic and blood glucose alert triggers aligned with AHA/ADA guidelines.</p>
+          <h3 className="text-base font-bold text-slate-900">{t('adminCdssCutoffsTitle')}</h3>
+          <p className="text-xs text-slate-500">{t('adminCdssCutoffsSub')}</p>
 
           <div className="grid-2-col gap-4">
             <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-3">
-              <strong className="text-xs text-slate-900 block">Hypertensive Crisis Threshold</strong>
+              <strong className="text-xs text-slate-900 block">{t('adminHtCrisisLabel')}</strong>
               <div className="flex items-center gap-3">
                 <input 
                   type="range" 
@@ -524,13 +524,14 @@ export default function AdminPortal({
                   value={mlThresholds.htCrisisSystolic} 
                   onChange={(e) => setMlThresholds({ ...mlThresholds, htCrisisSystolic: parseInt(e.target.value) })}
                   className="flex-1"
+                  aria-label={t('adminHtCrisisLabel')}
                 />
                 <span className="badge badge-risk-critical font-mono text-xs">{mlThresholds.htCrisisSystolic} mmHg</span>
               </div>
             </div>
 
             <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-3">
-              <strong className="text-xs text-slate-900 block">Diabetic Glucose Threshold (Fasting)</strong>
+              <strong className="text-xs text-slate-900 block">{t('adminDbGlucoseLabel')}</strong>
               <div className="flex items-center gap-3">
                 <input 
                   type="range" 
@@ -539,6 +540,7 @@ export default function AdminPortal({
                   value={mlThresholds.dbDiabeticGlucose} 
                   onChange={(e) => setMlThresholds({ ...mlThresholds, dbDiabeticGlucose: parseInt(e.target.value) })}
                   className="flex-1"
+                  aria-label={t('adminDbGlucoseLabel')}
                 />
                 <span className="badge badge-risk-moderate font-mono text-xs">{mlThresholds.dbDiabeticGlucose} mg/dL</span>
               </div>
@@ -551,36 +553,36 @@ export default function AdminPortal({
         <section className="card-box space-y-4" aria-labelledby="fhir-heading">
           <div className="card-box-header">
             <div>
-              <h2 id="fhir-heading" className="text-lg font-bold text-slate-900 flex items-center gap-2"><Database size={19} className="text-sky-600" /> HL7 FHIR R4 Interoperability</h2>
-              <p className="text-xs text-slate-500 mt-1">Export standards-based Patient and Observation resources for downstream health systems.</p>
+              <h2 id="fhir-heading" className="text-lg font-bold text-slate-900 flex items-center gap-2"><Database size={19} className="text-sky-600" /> {t('adminFhirTitle')}</h2>
+              <p className="text-xs text-slate-500 mt-1">{t('adminFhirSub')}</p>
             </div>
-            <span className="badge badge-risk-low">Schema ready</span>
+            <span className="badge badge-risk-low">{t('adminSchemaReady')}</span>
           </div>
           <div className="grid-3-col gap-4">
-            <div className="metric-box"><span className="metric-label">Patient resources</span><div className="metric-value">{patients.length}</div><span className="metric-sub">FHIR Patient profiles</span></div>
-            <div className="metric-box"><span className="metric-label">Observations</span><div className="metric-value">{patients.length * 2}</div><span className="metric-sub">Blood pressure and glucose</span></div>
-            <div className="metric-box"><span className="metric-label">Bundle type</span><div className="metric-value text-base">Collection</div><span className="metric-sub">FHIR R4 JSON</span></div>
+            <div className="metric-box"><span className="metric-label">{t('adminPatientResources')}</span><div className="metric-value">{patients.length}</div><span className="metric-sub">{t('adminFhirPatientProfiles')}</span></div>
+            <div className="metric-box"><span className="metric-label">{t('adminObservations')}</span><div className="metric-value">{patients.length * 2}</div><span className="metric-sub">{t('adminBpAndGlucose')}</span></div>
+            <div className="metric-box"><span className="metric-label">{t('adminBundleType')}</span><div className="metric-value text-base">{t('adminCollectionLabel')}</div><span className="metric-sub">{t('adminFhirR4Json')}</span></div>
           </div>
           <div className="p-4 rounded-xl border border-sky-200 bg-sky-50 text-xs text-slate-700">
-            Uses LOINC 85354-9 for the blood pressure panel, 8480-6 / 8462-4 for systolic and diastolic readings, and 2339-0 for blood glucose.
+            {t('adminLoincDetails')}
           </div>
-          <button type="button" className="btn btn-primary" onClick={handleExportFHIR}><Download size={15} /> Download FHIR bundle</button>
+          <button type="button" className="btn btn-primary" onClick={handleExportFHIR}><Download size={15} /> {t('adminDownloadFhirBtn')}</button>
         </section>
       )}
 
       {/* TAB: AUDIT LOGS */}
       {activeTab === 'audit' && (
         <div className="card-box space-y-4">
-          <h3 className="text-base font-bold text-slate-900">Immutable Security & Clinical Audit Trail</h3>
+          <h3 className="text-base font-bold text-slate-900">{t('adminAuditTitle')}</h3>
           <div className="table-responsive">
             <table className="custom-table">
               <thead>
                 <tr>
-                  <th>Timestamp</th>
-                  <th>Action Type</th>
-                  <th>Staff Member</th>
-                  <th>Patient Target</th>
-                  <th>Verification</th>
+                  <th>{t('adminAuditColTime')}</th>
+                  <th>{t('adminAuditColAction')}</th>
+                  <th>{t('adminAuditColStaff')}</th>
+                  <th>{t('adminAuditColPatient')}</th>
+                  <th>{t('adminAuditColStatus')}</th>
                 </tr>
               </thead>
               <tbody>

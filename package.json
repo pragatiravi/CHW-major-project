@@ -5,13 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "node ./node_modules/vite/bin/vite.js",
-    "prebuild": "node scripts/check-env.mjs",
+    "prebuild": "node scripts/check-env.mjs && node scripts/check-i18n.js --strict",
     "build": "node ./node_modules/vite/bin/vite.js build",
     "lint": "node ./node_modules/eslint/bin/eslint.js .",
     "test": "vitest run --exclude ui-tests/**",
     "test:ui": "playwright test --config=playwright.config.js",
     "test:watch": "vitest",
-    "check:i18n": "node scripts/check-i18n.js",
+    "check:i18n": "node scripts/check-i18n.js --strict",
     "preview": "node ./node_modules/vite/bin/vite.js preview"
   },
   "dependencies": {

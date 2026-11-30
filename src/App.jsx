@@ -43,10 +43,12 @@ import { addNotification, clearAllNotifications, countUnreadNotifications, delet
 import { getNotificationPermissionState, requestNotificationPermission, showBrowserNotification } from './lib/notifications/browserNotifications';
 
 function PortalFallback() {
+  let lang;
+  try { lang = localStorage.getItem('chw_app_language') || 'en'; } catch { lang = 'en'; }
   return (
     <div className="card-box p-8 text-center text-slate-500 animate-pulse">
       <div className="w-8 h-8 rounded-full border-2 border-sky-600 border-t-transparent animate-spin mx-auto mb-3" />
-      <span className="text-xs font-semibold">Loading clinical workspace...</span>
+      <span className="text-xs font-semibold">{lang === 'hi' ? 'लोड हो रहा है...' : lang === 'kn' ? 'ಲೋಡ್ ಆಗುತ್ತಿದೆ...' : lang === 'mr' ? 'लोड होत आहे...' : 'Loading...'}</span>
     </div>
   );
 }
@@ -323,7 +325,7 @@ function AppContent() {
     setUserRole(userObj.role || 'chw');
     setActiveNavSection(userObj.role === 'doctor' ? 'triage' : (userObj.role === 'patient' ? 'overview' : (userObj.role === 'supervisor' ? 'overview' : (userObj.role === 'admin' ? 'overview' : 'home'))));
     setCurrentView('app');
-    toastSuccess(`Welcome back, ${userObj.name}!`);
+    toastSuccess(`${t('welcomeBackPrefix')} ${userObj.name}!`);
     try {
       sessionStorage.setItem('chw_auth_session', JSON.stringify(userObj));
     } catch (e) {
@@ -370,7 +372,7 @@ function AppContent() {
     setActiveNavSection('home');
     setCurrentView('landing');
     setShowNotificationsDrawer(false);
-    toastInfo('You have been securely signed out.');
+    toastInfo(t('signedOutMsg'));
     try {
       sessionStorage.removeItem('chw_auth_session');
     } catch (e) {
@@ -405,9 +407,9 @@ function AppContent() {
       highRiskNotif.dedupeKey = `critical:${evaluatedRecord.id}:${new Date().toISOString().slice(0, 10)}`;
       highRiskNotif.deepLink = 'screening';
       publishNotification(highRiskNotif);
-      toastWarning(`High Risk flagged for ${evaluatedRecord.name} (${evaluation.overallRiskLevel} Risk)`);
+      toastWarning(`${t('highRiskFlaggedPrefix')} ${evaluatedRecord.name} (${evaluation.overallRiskLevel})`);
     } else {
-      toastSuccess(`Patient record saved for ${evaluatedRecord.name}`);
+      toastSuccess(`${t('patientSavedPrefix')} ${evaluatedRecord.name}`);
     }
 
     // Persist via Database Access Layer (records patient & creates a new visit row)
@@ -416,13 +418,13 @@ function AppContent() {
       await logAuditEvent('SCREENING_SAVED', 'visits', evaluatedRecord.id, `Recorded vitals encounter BP ${evaluatedRecord.systolic}/${evaluatedRecord.diastolic}`, currentUser);
     } catch (err) {
       console.error('Error saving patient to database layer:', err);
-      toastError(`Cloud Save Error: ${err.message || 'Database connection error'}. Queued in offline store for retry.`);
+      toastError(`${t('cloudSaveErrorPrefix')} ${err.message || ''}`);
       setOfflineQueue(prev => [evaluatedRecord, ...prev]);
     }
 
     if (isOffline) {
       setOfflineQueue(prev => [evaluatedRecord, ...prev]);
-      toastInfo('Offline mode active. Record queued locally for synchronization.');
+      toastInfo(t('offlineQueuedToast'));
     } else {
       setPatients(prev => {
         const index = prev.findIndex(p => p.id === evaluatedRecord.id);
@@ -446,15 +448,15 @@ function AppContent() {
   };
 
   const handleDeletePatient = async (patientId) => {
-    if (window.confirm('Are you sure you want to delete this patient record?')) {
+    if (window.confirm(t('confirmDeletePatient'))) {
       try {
         await deletePatient(patientId, currentUser);
         await logAuditEvent('PATIENT_DELETED', 'patients', patientId, 'Patient record soft deleted', currentUser);
         setPatients(prev => prev.filter(p => p.id !== patientId));
-        toastInfo(`Patient record ${patientId} removed.`);
+        toastInfo(`${t('patientRemovedPrefix')} ${patientId}`);
       } catch (err) {
         console.error('Delete patient error:', err);
-        toastError(`Failed to delete patient ${patientId}: ${err.message || 'Operation failed'}. Please retry.`);
+        toastError(`${t('patientDeleteFailedPrefix')} ${patientId}: ${err.message || ''}`);
       }
     }
   };
@@ -473,7 +475,7 @@ function AppContent() {
       }
       return p;
     }));
-    toastSuccess('Medication orders updated.');
+    toastSuccess(t('medOrdersUpdated'));
     return newMedicines;
   };
 
@@ -484,7 +486,7 @@ function AppContent() {
       }
       return p;
     }));
-    toastSuccess('Clinical report uploaded.');
+    toastSuccess(t('clinicalReportUploaded'));
   };
 
   const handleSaveCounsellingSession = async (patientId, sessionRecord) => {
@@ -501,7 +503,7 @@ function AppContent() {
       }
       return p;
     }));
-    toastSuccess('ThinkLets counselling session recorded.');
+    toastSuccess(t('counsellingRecorded'));
   };
 
   const handleSaveReferral = async (patientId, referralObj) => {
@@ -531,7 +533,7 @@ function AppContent() {
     newNotif.dedupeKey = `referral-created:${patientId}`;
     newNotif.deepLink = 'referrals';
     publishNotification(newNotif);
-    toastSuccess(`Hospital referral submitted to ${referralObj.hospitalName}`);
+    toastSuccess(`${t('referralSubmittedPrefix')} ${referralObj.hospitalName}`);
   };
 
   const handleApproveReferral = async (patientId, doctorNotes) => {
@@ -551,7 +553,7 @@ function AppContent() {
       }
       return p;
     }));
-    toastSuccess(`Referral treatment plan approved for patient ID ${patientId}`);
+    toastSuccess(`${t('referralApprovedPrefix')} ${patientId}`);
     publishNotification({
       id: `referral-approved-${patientId}-${Date.now()}`,
       entityId: patientId,
@@ -580,13 +582,13 @@ function AppContent() {
       }
       return p;
     }));
-    toastInfo('Referral marked for community primary care management.');
+    toastInfo(t('referralDeclinedMsg'));
     return true;
   };
 
   const handleSyncOfflineData = async () => {
     try {
-      toastInfo('Starting cloud synchronization with central health registry...');
+      toastInfo(t('syncStartedToast'));
       const result = await executeSync(currentUser);
 
       if (result.success) {
@@ -603,24 +605,24 @@ function AppContent() {
             device: 'CHW Handheld Tablet'
           };
           setSyncLogs(prev => [newLog, ...prev]);
-          toastSuccess(`Synchronized ${result.pushed} record(s) successfully!`);
+          toastSuccess(`${t('syncSuccessPrefix')} ${result.pushed} ${t('syncSuccessSuffix')}`);
         } else {
-          toastSuccess('All records are already fully synchronized.');
+          toastSuccess(t('allSyncedToast'));
         }
       } else if (result.reason === 'offline') {
-        toastWarning('Network is currently offline. Screenings remain safely queued on device.');
+        toastWarning(t('syncOfflineToast'));
       } else {
-        toastError(result.error || `${result.failed || 1} record(s) failed to sync. Review the sync queue.`);
+        toastError(result.error || `${t('syncFailedPrefix')} ${result.failed || 1}`);
       }
     } catch (err) {
       console.error('Sync execution failure:', err);
-      toastError(`Sync failed: ${err.message || 'Network error'}`);
+      toastError(`${t('syncFailedPrefix')} ${err.message || ''}`);
     }
   };
 
   const handleRestoreBackup = (restoredPatients) => {
     setPatients(restoredPatients.map(p => ({ ...p, evaluation: assessPatientRisk(p) })));
-    toastSuccess('Backup database successfully restored.');
+    toastSuccess(t('backupRestoredToast'));
   };
 
   const unreadCount = countUnreadNotifications(notifications);
@@ -633,8 +635,8 @@ function AppContent() {
     return (
       <main className="min-h-screen flex items-center justify-center bg-slate-50" aria-live="polite">
         <div className="card-box text-center p-8">
-          <strong className="text-sm text-slate-900 block">Verifying secure session</strong>
-          <span className="text-xs text-slate-500 mt-1 block">Connecting to the health data service...</span>
+          <strong className="text-sm text-slate-900 block">{t('verifyingSessionTitle')}</strong>
+          <span className="text-xs text-slate-500 mt-1 block">{t('verifyingSessionBody')}</span>
         </div>
       </main>
     );
@@ -676,9 +678,9 @@ function AppContent() {
       toggleOffline={() => {
         setIsOffline(!isOffline);
         if (!isOffline) {
-          toastWarning('Offline mode activated. Field screenings will be stored locally.');
+          toastWarning(t('offlineActivatedToast'));
         } else {
-          toastSuccess('Cloud connectivity restored.');
+          toastSuccess(t('cloudRestoredToast'));
         }
       }}
       offlineQueueCount={offlineQueue.length}
@@ -788,11 +790,11 @@ function AppContent() {
           onDeleteNotification={(id) => setNotifications(current => deleteNotification(current, id))}
           onClearAll={() => {
             setNotifications(clearAllNotifications(currentUser?.id));
-            toastInfo('All notifications cleared.');
+            toastInfo(t('allNotificationsCleared'));
           }}
           onMarkAllRead={() => {
             setNotifications(prev => markAllNotificationsRead(prev));
-            toastInfo('All notifications marked as read.');
+            toastInfo(t('allNotificationsRead'));
           }}
         />
       )}

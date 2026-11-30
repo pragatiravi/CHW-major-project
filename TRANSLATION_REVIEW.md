@@ -79,3 +79,19 @@ Before primary field deployment in Primary Health Centres (PHCs) and Sub-Centres
 | **offlineNoMatchBadge** | ಆಫ್‌ಲೈನ್ - ಹೊಂದಾಣಿಕೆ ಇಲ್ಲ | ऑफलाइन - कोई मेल नहीं | ऑफलाइन - जुळणी नाही | Displayed when network is offline and query is outside local database. |
 
 The new authentication verification labels, notifications drawer tabs, and AI source/failure messages in `src/utils/translations/{en,hi,kn,mr}.js` were drafted for this change. Please have native Kannada, Hindi, and Marathi speakers review terminology and tone before clinical use.
+
+---
+
+## 7. Complete UI Localization & ASHA/ANM Field Terminology (November 2026)
+
+All 1,100+ UI keys across `en.js`, `hi.js`, `kn.js`, and `mr.js` (including Admin Governance, Clinical Verification Lab, Guided 7-Step Screening Wizard, Patient Registration, Medication Tracker, Offline Sync Hub, ThinkLets Counselling, PDF Health Passport, and Supervisor Reports) have been translated and verified via `node scripts/check-i18n.js --strict`.
+
+| Domain | English Concept | Kannada (ಕನ್ನಡ) | Hindi (हिन्दी) | Marathi (मराठी) | Field Review Note |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Medication Routine** | Morning + Midday + Night | ಬೆಳಿಗ್ಗೆ + ಮಧ್ಯಾಹ್ನ + ರಾತ್ರಿ | सुबह + दोपहर + रात | सकाळ + दुपार + रात्र | Paired with ☀️ ⛅ 🌙 icons for low-literacy adherence. |
+| **Medication Compliance** | Compliant / Missed Alert | ನಿಯಮಿತ / ತಪ್ಪಿದ ಎಚ್ಚರಿಕೆ | नियमित / खुराक छूटी | नियमित / मात्रा चुकली | Used by CHWs during home visits. |
+| **Sync Conflicts** | Your Device Record / Hospital Record | ನಿಮ್ಮ ಸಾಧನ ದಾಖಲೆ / ಆಸ್ಪತ್ರೆ ದಾಖಲೆ | आपका डिवाइस रिकॉर्ड / अस्पताल रिकॉर्ड | तुमची डिव्हाइस नोंद / रुग्णालय नोंद | Replaces technical IndexedDB/RLS jargon with plain clinical terms. |
+| **Patient Health Passport** | Patient Health Passport | ರೋಗಿಯ ಆರೋಗ್ಯ ಪಾಸ್‌ಪೋರ್ಟ್ | मरीज़ स्वास्थ्य पासपोर्ट | रुग्ण आरोग्य पासपोर्ट | Printable summary carried by patient to PHC/CHC. |
+| **Clinical Symptoms** | Polyuria / Polydipsia | ಪದೇ ಪದೇ ಮೂತ್ರ ವಿಸರ್ಜನೆ / ಅತಿಯಾದ ಬಾಯಾರಿಕೆ | बार-बार पेशाब आना / अत्यधिक प्यास लगना | वारंवार लघवी होणे / अती तहान लागणे | Plain everyday phrasing for screening interviews. |
+
+> **Action Required**: Native ASHA/ANM supervisors in Belagavi (Kannada/Marathi) and Hindi-belt districts should review the newly added keys (`admin*`, `testLab*`, `wiz*`, `med*`, `sync*`, `pd*`, `counselling*`, `pdf*`, `sup*`) for local dialect naturalness before clinical rollout.

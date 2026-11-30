@@ -46,7 +46,7 @@ export function ToastProvider({ children }) {
               <button 
                 className="toast-close-btn" 
                 onClick={() => removeToast(t.id)}
-                aria-label="Close notification"
+                aria-label={t('closeNotification')}
               >
                 <X size={14} />
               </button>

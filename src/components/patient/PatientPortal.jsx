@@ -64,12 +64,12 @@ export default function PatientPortal({ patientRecord, patients = [], onSavePati
       id: `APT-${Date.now()}`,
       date: appointmentDate,
       time: '11:00 AM',
-      clinician: 'Community Care Team',
-      type: 'Routine follow-up',
-      status: 'Requested'
+      clinician: t('appTitle'),
+      type: t('upcomingCareVisits'),
+      status: t('pendingStatus')
     };
     setAppointments((current) => [...current, nextAppointment]);
-    toastSuccess('Appointment request sent to your care team.');
+    toastSuccess(t('appointmentSentToast'));
   };
 
   const toggleMedication = (index) => {
@@ -79,13 +79,13 @@ export default function PatientPortal({ patientRecord, patients = [], onSavePati
     setMedicines(updated);
     onSavePatient?.({ ...activePatient, medicines: updated });
     if (updated[index].takenToday) {
-      toastSuccess(`Marked ${updated[index].name} as taken today!`);
+      toastSuccess(`${t('markedTakenPrefix')} ${updated[index].name}`);
     }
   };
 
   const handleSosClick = () => {
     setSosTriggered(true);
-    toastWarning(`Emergency SOS dispatched to assigned CHW (${activePatient?.assignedCHW || 'Field CHW'}) and Emergency Ambulance (108)!`);
+    toastWarning(t('sosDispatchedToast'));
   };
 
   const handleSimulateScan = () => {
@@ -96,11 +96,11 @@ export default function PatientPortal({ patientRecord, patients = [], onSavePati
         doctorName: 'Dr. Ananya Roy (M.D.)',
         date: '2026-06-10',
         medicines: [
-          { name: 'Amlodipine Besylate', dosage: '5mg', frequency: '1-0-0 (Morning)', duration: '30 Days' },
-          { name: 'Metformin HCl', dosage: '500mg', frequency: '1-0-1 (After Food)', duration: '30 Days' }
+          { name: 'Amlodipine Besylate', dosage: '5mg', frequency: '1-0-0', duration: t('days7Label') },
+          { name: 'Metformin HCl', dosage: '500mg', frequency: '1-0-1', duration: t('days7Label') }
         ]
       });
-      toastSuccess('Prescription scanned and digitized!');
+      toastSuccess(t('prescriptionScannedToast'));
     }, 1200);
   };
 
@@ -129,7 +129,7 @@ export default function PatientPortal({ patientRecord, patients = [], onSavePati
             className={`btn text-xs font-bold ${sosTriggered ? 'bg-emerald-600 text-white' : 'btn-danger-outline'}`}
             onClick={handleSosClick}
           >
-            <PhoneCall size={15} /> {sosTriggered ? 'SOS Dispatched' : 'Emergency SOS (108)'}
+            <PhoneCall size={15} /> {sosTriggered ? t('sosDispatched') : t('sos')}
           </button>
         </div>
       </div>
@@ -138,35 +138,35 @@ export default function PatientPortal({ patientRecord, patients = [], onSavePati
       {activeTab === 'overview' && (
       <div className="grid-4-col gap-4">
         <div className="card-box bg-sky-50/60 border-sky-200 p-4">
-          <span className="text-2xs font-bold text-sky-800 uppercase tracking-wider block">Blood Pressure</span>
+          <span className="text-2xs font-bold text-sky-800 uppercase tracking-wider block">{t('bloodPressure')}</span>
           <div className="text-2xl font-bold text-sky-950 mt-1">
             {activePatient.systolic}/{activePatient.diastolic} <span className="text-xs font-normal text-slate-500">mmHg</span>
           </div>
-          <span className="text-2xs text-sky-700 block mt-1 font-medium">Stage 2 Hypertensive</span>
+          <span className="text-2xs text-sky-700 block mt-1 font-medium">{t('mockupStage2Htn')}</span>
         </div>
 
         <div className="card-box bg-amber-50/60 border-amber-200 p-4">
-          <span className="text-2xs font-bold text-amber-800 uppercase tracking-wider block">Blood Sugar</span>
+          <span className="text-2xs font-bold text-amber-800 uppercase tracking-wider block">{t('bloodSugar')}</span>
           <div className="text-2xl font-bold text-amber-950 mt-1">
             {activePatient.glucose} <span className="text-xs font-normal text-slate-500">mg/dL</span>
           </div>
-          <span className="text-2xs text-amber-700 block mt-1 font-medium">Fasting Reading</span>
+          <span className="text-2xs text-amber-700 block mt-1 font-medium">{t('mockupFastingReading')}</span>
         </div>
 
         <div className="card-box bg-emerald-50/60 border-emerald-200 p-4">
-          <span className="text-2xs font-bold text-emerald-800 uppercase tracking-wider block">Medication Adherence</span>
+          <span className="text-2xs font-bold text-emerald-800 uppercase tracking-wider block">{t('medAdherenceLabel')}</span>
           <div className="text-2xl font-bold text-emerald-950 mt-1">
             {adherencePercent}%
           </div>
-          <span className="text-2xs text-emerald-700 block mt-1 font-medium">{takenCount} of {medicines.length} doses taken</span>
+          <span className="text-2xs text-emerald-700 block mt-1 font-medium">{takenCount}/{medicines.length} {t('dosesTakenSuffix')}</span>
         </div>
 
         <div className="card-box bg-indigo-50/60 border-indigo-200 p-4">
-          <span className="text-2xs font-bold text-indigo-800 uppercase tracking-wider block">Next CHW Visit</span>
+          <span className="text-2xs font-bold text-indigo-800 uppercase tracking-wider block">{t('nextChwVisit')}</span>
           <div className="text-2xl font-bold text-indigo-950 mt-1">
-            7 Days
+            {t('days7Label')}
           </div>
-          <span className="text-2xs text-indigo-700 block mt-1 font-medium">{activePatient?.assignedCHW || 'Field CHW'} (CHW)</span>
+          <span className="text-2xs text-indigo-700 block mt-1 font-medium">{activePatient?.assignedCHW || t('fieldChwLabel')}</span>
         </div>
       </div>
       )}
@@ -180,11 +180,11 @@ export default function PatientPortal({ patientRecord, patients = [], onSavePati
           <div className="card-box-header">
             <div>
               <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <Pill size={18} className="text-sky-600" /> Today's Medicines Checklist
+                <Pill size={18} className="text-sky-600" /> {t('todaysMedsTitle')}
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5">Tap to mark doses as taken</p>
+              <p className="text-xs text-slate-500 mt-0.5">{t('tapToMarkTaken')}</p>
             </div>
-            <span className="badge badge-primary">{takenCount}/{medicines.length} Completed</span>
+            <span className="badge badge-primary">{takenCount}/{medicines.length} {t('completedLabel')}</span>
           </div>
 
           <div className="space-y-3">
@@ -208,7 +208,7 @@ export default function PatientPortal({ patientRecord, patients = [], onSavePati
                     <strong className="text-sm text-slate-900 block">{med.name} ({med.dosage})</strong>
                     <div className="flex items-center gap-2 mt-1">
                       <span className="badge bg-amber-100 text-amber-900 border border-amber-300 text-3xs font-bold">
-                        {med.time?.toLowerCase().includes('night') ? '🌙 Night' : '☀️ Morning'} • 💊 1 Pill
+                        {med.time?.toLowerCase().includes('night') ? `🌙 ${t('night')}` : `☀️ ${t('morning')}`} • 💊 {t('pillLabel')}
                       </span>
                       <span className="text-xs text-slate-500">{med.frequency}</span>
                     </div>
@@ -216,7 +216,7 @@ export default function PatientPortal({ patientRecord, patients = [], onSavePati
                 </div>
 
                 <span className={`badge ${med.takenToday ? 'badge-risk-low' : 'badge-neutral'} text-xs`}>
-                  {med.takenToday ? 'Taken' : 'Pending'}
+                  {med.takenToday ? t('doseTakenStatus') : t('pendingStatus')}
                 </span>
               </div>
             ))}
@@ -241,16 +241,16 @@ export default function PatientPortal({ patientRecord, patients = [], onSavePati
         <div className="card-box-header">
           <div>
             <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <Camera size={18} className="text-sky-600" /> Prescription Digitizer (OCR)
+              <Camera size={18} className="text-sky-600" /> {t('ocrTitle')}
             </h3>
-            <p className="text-xs text-slate-500 mt-0.5">Scan paper prescriptions into your digital health passport</p>
+            <p className="text-xs text-slate-500 mt-0.5">{t('ocrSubtitle')}</p>
           </div>
           <button 
             className="btn btn-primary text-xs"
             onClick={handleSimulateScan}
             disabled={scanning}
           >
-            {scanning ? 'Digitizing...' : 'Scan Prescription'}
+            {scanning ? t('digitizingLabel') : t('scanPrescriptionBtn')}
           </button>
         </div>
 
@@ -258,16 +258,16 @@ export default function PatientPortal({ patientRecord, patients = [], onSavePati
           <div className="p-4 rounded-xl border border-emerald-200 bg-emerald-50/40 space-y-3">
             <div className="flex justify-between items-center">
               <strong className="text-xs text-emerald-900 flex items-center gap-1.5">
-                <CheckCircle2 size={16} className="text-emerald-600" /> Digitized Prescription Record
+                <CheckCircle2 size={16} className="text-emerald-600" /> {t('digitizedRecordTitle')}
               </strong>
-              <span className="text-2xs text-slate-500">Doctor: {ocrResult.doctorName}</span>
+              <span className="text-2xs text-slate-500">{t('doctorLabel')} {ocrResult.doctorName}</span>
             </div>
 
             <div className="grid-2-col gap-3 text-xs">
               {ocrResult.medicines.map((m, i) => (
                 <div key={i} className="p-3 bg-white rounded-lg border border-slate-200">
                   <strong className="text-slate-900 block">{m.name} {m.dosage}</strong>
-                  <span className="text-2xs text-slate-500">{m.frequency} • Duration: {m.duration}</span>
+                  <span className="text-2xs text-slate-500">{m.frequency} • {t('durationLabel')} {m.duration}</span>
                 </div>
               ))}
             </div>
@@ -275,8 +275,8 @@ export default function PatientPortal({ patientRecord, patients = [], onSavePati
         ) : (
           <div className="p-6 rounded-xl border border-dashed border-slate-300 text-center text-slate-500">
             <Camera size={28} className="mx-auto mb-2 text-slate-400" />
-            <p className="text-xs font-semibold">No prescription scanned yet</p>
-            <p className="text-2xs text-slate-400 mt-0.5">Click "Scan Prescription" to test digitization.</p>
+            <p className="text-xs font-semibold">{t('noPrescriptionScanned')}</p>
+            <p className="text-2xs text-slate-400 mt-0.5">{t('scanPromptDesc')}</p>
           </div>
         )}
       </div>
@@ -287,11 +287,11 @@ export default function PatientPortal({ patientRecord, patients = [], onSavePati
           <div className="card-box-header">
             <div>
               <h2 id="family-heading" className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                <Users size={19} className="text-sky-600" /> Family Health Circle
+                <Users size={19} className="text-sky-600" /> {t('familyCircleTitle')}
               </h2>
-              <p className="text-xs text-slate-500 mt-1">View household risk status and request a community screening.</p>
+              <p className="text-xs text-slate-500 mt-1">{t('familyCircleSubtitle')}</p>
             </div>
-            <span className="badge badge-primary">{familyMembers.length} members</span>
+            <span className="badge badge-primary">{familyMembers.length} {t('membersCountSuffix')}</span>
           </div>
           <div className="grid-2-col gap-4">
             {familyMembers.map((member) => (
@@ -301,14 +301,14 @@ export default function PatientPortal({ patientRecord, patients = [], onSavePati
                     <div className="patient-avatar-sm">{member.name.charAt(0)}</div>
                     <div>
                       <strong className="text-sm text-slate-900 block">{member.name}</strong>
-                      <span className="text-xs text-slate-500">Age {member.age} · Household ID {member.id}</span>
+                      <span className="text-xs text-slate-500">{t('age')} {member.age} · {member.id}</span>
                     </div>
                   </div>
                   <span className={`badge ${member.risk.startsWith('High') ? 'badge-risk-high' : 'badge-risk-low'}`}>{member.status}</span>
                 </div>
-                <p className="text-xs text-slate-600">Latest status: <strong>{member.risk}</strong></p>
-                <button type="button" className="btn btn-secondary text-xs w-full" onClick={() => toastInfo(`Screening request sent for ${member.name}.`)}>
-                  Request CHW Screening
+                <p className="text-xs text-slate-600">{t('latestStatusLabel')} <strong>{member.risk}</strong></p>
+                <button type="button" className="btn btn-secondary text-xs w-full" onClick={() => toastInfo(`${t('screeningRequestedPrefix')} ${member.name}`)}>
+                  {t('requestChwScreening')}
                 </button>
               </article>
             ))}
@@ -320,22 +320,22 @@ export default function PatientPortal({ patientRecord, patients = [], onSavePati
         <div className="grid-3-7-col gap-6">
           <form className="card-box space-y-4" onSubmit={handleBookAppointment}>
             <div>
-              <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2"><Calendar size={19} className="text-sky-600" /> Request an Appointment</h2>
-              <p className="text-xs text-slate-500 mt-1">Choose a preferred date. Your care team will confirm the time.</p>
+              <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2"><Calendar size={19} className="text-sky-600" /> {t('requestAppointmentTitle')}</h2>
+              <p className="text-xs text-slate-500 mt-1">{t('requestAppointmentDesc')}</p>
             </div>
             <div className="form-group">
-              <label className="form-label" htmlFor="appointment-date">Preferred date</label>
+              <label className="form-label" htmlFor="appointment-date">{t('preferredDateLabel')}</label>
               <input id="appointment-date" type="date" className="form-input" value={appointmentDate} onChange={(event) => setAppointmentDate(event.target.value)} required />
             </div>
-            <button type="submit" className="btn btn-primary w-full"><Plus size={15} /> Send appointment request</button>
+            <button type="submit" className="btn btn-primary w-full"><Plus size={15} /> {t('sendAppointmentBtn')}</button>
           </form>
           <section className="card-box space-y-4" aria-labelledby="appointments-heading">
-            <h2 id="appointments-heading" className="text-lg font-bold text-slate-900">Upcoming care visits</h2>
+            <h2 id="appointments-heading" className="text-lg font-bold text-slate-900">{t('upcomingCareVisits')}</h2>
             {appointments.map((appointment) => (
               <article key={appointment.id} className="p-4 rounded-xl border border-slate-200 bg-slate-50 flex justify-between items-center flex-wrap gap-3">
                 <div>
                   <strong className="text-sm text-slate-900 block">{appointment.type}</strong>
-                  <span className="text-xs text-slate-500">{appointment.date} at {appointment.time} · {appointment.clinician}</span>
+                  <span className="text-xs text-slate-500">{appointment.date} · {appointment.time} · {appointment.clinician}</span>
                 </div>
                 <span className={`badge ${appointment.status === 'Confirmed' ? 'badge-risk-low' : 'badge-risk-moderate'}`}>{appointment.status}</span>
               </article>

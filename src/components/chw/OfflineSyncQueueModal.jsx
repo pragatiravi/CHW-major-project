@@ -19,6 +19,8 @@ import {
   getUnresolvedConflicts, 
   resolveConflict 
 } from '../../lib/db/dexieDb';
+import { useLanguage } from '../shared/LanguageContext';
+import { formatLocalizedTime } from '../../utils/localeFormat';
 
 export default function OfflineSyncQueueModal({
   onClose,
@@ -27,6 +29,7 @@ export default function OfflineSyncQueueModal({
   patients = [],
   onRestoreBackup
 }) {
+  const { t, language } = useLanguage();
   const { toastSuccess, toastError } = useToast();
   const [dexieQueue, setDexieQueue] = useState([]);
   const [conflicts, setConflicts] = useState([]);
@@ -73,7 +76,7 @@ export default function OfflineSyncQueueModal({
       }
       await loadData();
     } catch (err) {
-      toastError(`Sync failed: ${err.message || 'Network error'}`);
+      toastError(t('syncFailedToast').replace('{msg}', err.message || t('networkError')));
     } finally {
       setIsSyncing(false);
     }
@@ -82,10 +85,10 @@ export default function OfflineSyncQueueModal({
   const handleResolveConflict = async (conflictId, chosenSource) => {
     try {
       await resolveConflict(conflictId, chosenSource);
-      toastSuccess(`Conflict resolved using ${chosenSource === 'local' ? 'Local' : 'Remote'} record.`);
+      toastSuccess(t('syncConflictResolvedToast').replace('{source}', chosenSource === 'local' ? t('syncLocalSource') : t('syncRemoteSource')));
       await loadData();
     } catch (err) {
-      toastError(`Failed to resolve conflict: ${err.message}`);
+      toastError(t('syncConflictResolveFailed').replace('{msg}', err.message));
     }
   };
 
@@ -102,7 +105,7 @@ export default function OfflineSyncQueueModal({
     link.href = url;
     link.download = `chw_toolkit_backup_${new Date().toISOString().split('T')[0]}.json`;
     link.click();
-    toastSuccess('Database backup JSON snapshot downloaded.');
+    toastSuccess(t('syncBackupExportedToast'));
   };
 
   const handleRestoreFile = (e) => {
@@ -115,13 +118,13 @@ export default function OfflineSyncQueueModal({
         const json = JSON.parse(event.target.result);
         if (json.patients && Array.isArray(json.patients)) {
           onRestoreBackup(json.patients);
-          toastSuccess(`Restored ${json.patients.length} patient records successfully!`);
+          toastSuccess(t('syncRestoredToast').replace('{count}', json.patients.length));
           onClose();
         } else {
-          toastError('Invalid backup file format: missing patients array.');
+          toastError(t('syncInvalidBackupToast'));
         }
       } catch {
-        toastError('Failed to parse backup JSON file.');
+        toastError(t('syncParseFailedToast'));
       }
     };
     reader.readAsText(file);
@@ -140,11 +143,11 @@ export default function OfflineSyncQueueModal({
               <HardDrive size={20} />
             </div>
             <div>
-              <h2 className="text-base font-bold text-slate-900">Offline Storage & Outbox Sync Hub</h2>
-              <p className="text-2xs text-slate-500">Secure local device storage with bidirectional cloud sync</p>
+              <h2 className="text-base font-bold text-slate-900">{t('syncHubTitle')}</h2>
+              <p className="text-2xs text-slate-500">{t('syncHubSubtitle')}</p>
             </div>
           </div>
-          <button className="btn-icon-xs" onClick={onClose} aria-label="Close sync manager"><X size={16} /></button>
+          <button type="button" className="btn-icon-xs" onClick={onClose} aria-label={t('syncCloseAria')}><X size={16} /></button>
         </div>
 
         {/* Body */}
@@ -153,19 +156,20 @@ export default function OfflineSyncQueueModal({
           <div className="p-4 rounded-xl border border-sky-200 bg-sky-50 flex justify-between items-center flex-wrap gap-3">
             <div>
               <h4 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <WifiOff size={16} className="text-sky-700" /> Pending Offline Outbox
+                <WifiOff size={16} className="text-sky-700" /> {t('syncPendingTitle')}
               </h4>
               <p className="text-xs text-slate-600 mt-0.5">
-                {dexieQueue.length} mutation(s) queued for cloud sync.
+                {t('syncPendingCount').replace('{count}', dexieQueue.length)}
               </p>
             </div>
             <button 
+              type="button"
               className="btn btn-primary text-xs font-bold flex items-center gap-1.5"
               onClick={handleSyncAll}
               disabled={isSyncing || dexieQueue.length === 0}
             >
               <RefreshCw size={14} className={isSyncing ? 'animate-spin' : ''} /> 
-              {isSyncing ? 'Syncing...' : `Sync All (${dexieQueue.length})`}
+              {isSyncing ? t('syncingBtn') : t('syncAllBtn').replace('{count}', dexieQueue.length)}
             </button>
           </div>
 
@@ -174,10 +178,10 @@ export default function OfflineSyncQueueModal({
             <div className="p-4 rounded-xl border border-amber-300 bg-amber-50 space-y-3">
               <div className="flex items-center gap-2 text-amber-900 font-bold text-xs uppercase tracking-wider">
                 <AlertTriangle size={16} className="text-amber-600" />
-                <span>Sync Conflicts Detected ({conflicts.length})</span>
+                <span>{t('syncConflictsTitle').replace('{count}', conflicts.length)}</span>
               </div>
               <p className="text-xs text-amber-800">
-                These records were modified both on this handheld device and centrally by another provider. Please decide which version to preserve:
+                {t('syncConflictsDesc')}
               </p>
 
               <div className="space-y-3">
@@ -191,44 +195,46 @@ export default function OfflineSyncQueueModal({
                           {conflict.entity.toUpperCase()} ID: {conflict.entity_id}
                         </span>
                         <span className="text-2xs text-amber-700 font-medium">
-                          Detected: {new Date(conflict.detected_at).toLocaleTimeString()}
+                          {t('syncDetectedLabel')}: {formatLocalizedTime(conflict.detected_at, language)}
                         </span>
                       </div>
 
                       <div className="grid grid-cols-2 gap-2 text-2xs">
                         <div className="p-2 bg-slate-50 rounded border border-slate-200">
-                          <strong className="text-sky-700 block mb-1">Your Tablet Record (Field)</strong>
+                          <strong className="text-sky-700 block mb-1">{t('syncLocalRecordTitle')}</strong>
                           <div className="text-slate-600 font-mono">
-                            Name: {local.name || 'N/A'}<br/>
-                            BP: {local.systolic || '-'}/{local.diastolic || '-'} mmHg<br/>
-                            Sugar: {local.glucose || '-'} mg/dL<br/>
-                            Updated: {local.updated_at ? new Date(local.updated_at).toLocaleTimeString() : 'N/A'}
+                            {t('nameLabel')}: {local.name || t('naLabel')}<br/>
+                            {t('bpShortLabel')}: {local.systolic || '-'}/{local.diastolic || '-'} mmHg<br/>
+                            {t('sugarShortLabel')}: {local.glucose || '-'} mg/dL<br/>
+                            {t('updatedLabel')}: {local.updated_at ? formatLocalizedTime(local.updated_at, language) : t('naLabel')}
                           </div>
                         </div>
 
                         <div className="p-2 bg-slate-50 rounded border border-slate-200">
-                          <strong className="text-indigo-700 block mb-1">Hospital Server Record (Clinic Cloud)</strong>
+                          <strong className="text-indigo-700 block mb-1">{t('syncRemoteRecordTitle')}</strong>
                           <div className="text-slate-600 font-mono">
-                            Name: {remote.name || 'N/A'}<br/>
-                            BP: {remote.systolic || '-'}/{remote.diastolic || '-'} mmHg<br/>
-                            Sugar: {remote.glucose || '-'} mg/dL<br/>
-                            Updated: {remote.updated_at ? new Date(remote.updated_at).toLocaleTimeString() : 'N/A'}
+                            {t('nameLabel')}: {remote.name || t('naLabel')}<br/>
+                            {t('bpShortLabel')}: {remote.systolic || '-'}/{remote.diastolic || '-'} mmHg<br/>
+                            {t('sugarShortLabel')}: {remote.glucose || '-'} mg/dL<br/>
+                            {t('updatedLabel')}: {remote.updated_at ? formatLocalizedTime(remote.updated_at, language) : t('naLabel')}
                           </div>
                         </div>
                       </div>
 
-                      <div className="flex justify-end gap-2 pt-1">
+                      <div className="flex justify-end gap-2 pt-1 flex-wrap">
                         <button 
-                          className="btn btn-secondary text-2xs py-1 px-2.5 font-bold text-sky-700"
+                          type="button"
+                          className="btn btn-secondary text-xs font-bold text-sky-700"
                           onClick={() => handleResolveConflict(conflict.id, 'local')}
                         >
-                          <Check size={12} /> Keep Tablet Record
+                          <Check size={14} /> {t('syncKeepLocalBtn')}
                         </button>
                         <button 
-                          className="btn btn-primary text-2xs py-1 px-2.5 font-bold"
+                          type="button"
+                          className="btn btn-primary text-xs font-bold"
                           onClick={() => handleResolveConflict(conflict.id, 'remote')}
                         >
-                          <ArrowRight size={12} /> Accept Hospital Record
+                          <ArrowRight size={14} /> {t('syncAcceptRemoteBtn')}
                         </button>
                       </div>
                     </div>
@@ -240,9 +246,9 @@ export default function OfflineSyncQueueModal({
 
           {/* Outbox Queued Mutations */}
           <div className="space-y-2">
-            <span className="metric-label text-2xs uppercase block">Outbox Sync Queue ({dexieQueue.length})</span>
+            <span className="metric-label text-2xs uppercase block">{t('syncQueueLabel').replace('{count}', dexieQueue.length)}</span>
             {loading ? (
-              <div className="py-4 text-center text-slate-400 text-xs">Checking local store...</div>
+              <div className="py-4 text-center text-slate-400 text-xs">{t('syncCheckingStore')}</div>
             ) : dexieQueue.length > 0 ? (
               <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
                 {dexieQueue.map((item) => (
@@ -255,12 +261,12 @@ export default function OfflineSyncQueueModal({
                       </div>
                       {item.last_error && (
                         <div className="text-2xs text-rose-600 mt-1 flex items-center gap-1">
-                          <AlertTriangle size={11} /> Attempt {item.attempts}: {item.last_error}
+                          <AlertTriangle size={11} /> {t('syncAttemptLabel').replace('{n}', item.attempts)}: {item.last_error}
                         </div>
                       )}
                     </div>
                     <span className="badge badge-risk-moderate text-3xs flex items-center gap-1">
-                      <Clock size={11} /> {item.status === 'failed' ? 'Backoff Retry' : 'Pending Sync'}
+                      <Clock size={11} /> {item.status === 'failed' ? t('syncBackoffRetry') : t('syncPendingBadge')}
                     </span>
                   </div>
                 ))}
@@ -268,7 +274,7 @@ export default function OfflineSyncQueueModal({
             ) : (
               <div className="py-4 text-center text-slate-500 text-xs flex items-center justify-center gap-2 bg-slate-50 rounded-lg border border-slate-200">
                 <CheckCircle2 size={16} className="text-emerald-500" />
-                <span>All local records are synchronized with central clinic database.</span>
+                <span>{t('syncAllSyncedDesc')}</span>
               </div>
             )}
           </div>
@@ -277,21 +283,21 @@ export default function OfflineSyncQueueModal({
           <div className="grid-2-col gap-4 pt-3 border-t border-slate-200">
             <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
               <strong className="text-xs text-slate-900 block flex items-center gap-1.5">
-                <Download size={14} className="text-sky-600" /> Export Database Backup
+                <Download size={14} className="text-sky-600" /> {t('syncExportBackupTitle')}
               </strong>
-              <p className="text-2xs text-slate-500">Download complete encrypted JSON snapshot of local records & outbox.</p>
-              <button className="btn btn-secondary text-xs" onClick={handleExportBackup}>
-                <Download size={14} /> Download Backup (.JSON)
+              <p className="text-2xs text-slate-500">{t('syncExportBackupDesc')}</p>
+              <button type="button" className="btn btn-secondary text-xs" onClick={handleExportBackup}>
+                <Download size={14} /> {t('syncDownloadBackupBtn')}
               </button>
             </div>
 
             <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
               <strong className="text-xs text-slate-900 block flex items-center gap-1.5">
-                <Upload size={14} className="text-indigo-600" /> Restore Database Backup
+                <Upload size={14} className="text-indigo-600" /> {t('syncRestoreBackupTitle')}
               </strong>
-              <p className="text-2xs text-slate-500">Upload saved JSON backup file to restore patient state.</p>
+              <p className="text-2xs text-slate-500">{t('syncRestoreBackupDesc')}</p>
               <label className="btn btn-secondary text-xs inline-flex items-center gap-1.5 cursor-pointer">
-                <Upload size={14} /> Select Backup File
+                <Upload size={14} /> {t('syncSelectBackupBtn')}
                 <input type="file" accept=".json" onChange={handleRestoreFile} style={{ display: 'none' }} />
               </label>
             </div>
@@ -299,7 +305,7 @@ export default function OfflineSyncQueueModal({
 
           {/* Recent Sync Audit History */}
           <div className="space-y-2 pt-3 border-t border-slate-200">
-            <span className="metric-label text-2xs uppercase block">Recent Sync Audit History</span>
+            <span className="metric-label text-2xs uppercase block">{t('syncRecentHistoryTitle')}</span>
             <div className="space-y-1.5">
               {syncLogs.slice(0, 4).map((log) => (
                 <div key={log.id} className="p-2.5 rounded bg-slate-50 border border-slate-200 flex justify-between items-center text-xs">
@@ -308,7 +314,7 @@ export default function OfflineSyncQueueModal({
                     <span className="text-slate-900 font-medium">{log.type}</span>
                   </div>
                   <div className="text-2xs text-slate-500">
-                    {log.count} records • {log.timestamp}
+                    {t('syncRecordsCount').replace('{count}', log.count)} • {log.timestamp}
                   </div>
                 </div>
               ))}
@@ -319,9 +325,9 @@ export default function OfflineSyncQueueModal({
         {/* Footer */}
         <div className="px-6 py-3 bg-slate-50 border-t border-slate-200 flex justify-between items-center">
           <span className="text-2xs text-slate-500 flex items-center gap-1">
-            <Database size={12} className="text-sky-600" /> Device Storage Encrypted at Rest
+            <Database size={12} className="text-sky-600" /> {t('syncDeviceProtected')}
           </span>
-          <button className="btn btn-secondary text-xs" onClick={onClose}>Close</button>
+          <button type="button" className="btn btn-secondary text-xs" onClick={onClose}>{t('closeBtn')}</button>
         </div>
       </div>
     </div>

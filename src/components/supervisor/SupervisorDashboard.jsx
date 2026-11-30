@@ -55,9 +55,9 @@ export default function SupervisorDashboard({
     try {
       await updateProfileRoleAndStatus(profileId, target.role, newStatus);
       setStaffProfiles(prev => prev.map(p => p.id === profileId ? { ...p, status: newStatus } : p));
-      toastSuccess(`Staff account for ${target.full_name || 'Worker'} set to ${newStatus}.`);
+      toastSuccess(t('adminStatusUpdated').replace('{name}', target.full_name || t('adminStaffUser')).replace('{status}', t(`status_${newStatus}`) || newStatus));
     } catch (err) {
-      toastError(`Failed to update staff status: ${err.message || 'Operation failed'}`);
+      toastError(t('adminStatusUpdateFailed').replace('{msg}', err.message || t('adminOpFailed')));
     }
   };
 
@@ -89,7 +89,7 @@ export default function SupervisorDashboard({
     }));
 
     exportToCSV(reportData, `Supervisor_Population_Report_${new Date().toISOString().split('T')[0]}.csv`);
-    toastSuccess('Population health audit CSV generated.');
+    toastSuccess(t('supCsvGenerated'));
   };
 
   const handlePrintPDF = () => {
@@ -98,29 +98,29 @@ export default function SupervisorDashboard({
       <tr>
         <td><strong>${safe(p.id)}</strong></td>
         <td>${safe(p.name)}</td>
-        <td>${safe(p.age)} yrs (${safe(p.gender)})</td>
+        <td>${safe(p.age)} ${safe(t('yrsLabel'))} (${safe(p.gender)})</td>
         <td>${safe(p.systolic)}/${safe(p.diastolic)} mmHg</td>
         <td>${safe(p.glucose)} mg/dL</td>
-        <td><span class="badge badge-${safe((p.evaluation?.overallRiskLevel || 'Low').toLowerCase())}">${safe(p.evaluation?.overallRiskLevel || 'Low')}</span></td>
-        <td>${safe(p.referral?.status || 'None')}</td>
-        <td>${safe(p.assignedCHW || 'Field CHW')}</td>
+        <td><span class="badge badge-${safe((p.evaluation?.overallRiskLevel || 'Low').toLowerCase())}">${safe(t(`risk_${(p.evaluation?.overallRiskLevel || 'Low').toLowerCase()}`) || p.evaluation?.overallRiskLevel || 'Low')}</span></td>
+        <td>${safe(p.referral?.status || t('noneLabel'))}</td>
+        <td>${safe(p.assignedCHW || t('fieldChwDefault'))}</td>
       </tr>
     `).join('');
 
     const htmlContent = `
-      <h3>Supervisor Clinical & Program Summary Report</h3>
-      <p>Total Patients Filtered: <strong>${filteredPatients.length}</strong> | High/Critical Risk Cases: <strong>${criticalCount + highCount}</strong></p>
+      <h3>${safe(t('supReportTitle'))}</h3>
+      <p>${safe(t('supTotalFiltered'))}: <strong>${filteredPatients.length}</strong> | ${safe(t('supHighCriticalCases'))}: <strong>${criticalCount + highCount}</strong></p>
       <table>
         <thead>
           <tr>
-            <th>Patient ID</th>
-            <th>Name</th>
-            <th>Age / Gender</th>
-            <th>Blood Pressure</th>
-            <th>Glucose</th>
-            <th>Risk Level</th>
-            <th>Referral Status</th>
-            <th>Assigned CHW</th>
+            <th>${safe(t('supColPatientId'))}</th>
+            <th>${safe(t('supColName'))}</th>
+            <th>${safe(t('supColAgeGender'))}</th>
+            <th>${safe(t('supColBp'))}</th>
+            <th>${safe(t('supColGlucose'))}</th>
+            <th>${safe(t('supColRiskLevel'))}</th>
+            <th>${safe(t('supColReferralStatus'))}</th>
+            <th>${safe(t('supColAssignedChw'))}</th>
           </tr>
         </thead>
         <tbody>
@@ -129,8 +129,8 @@ export default function SupervisorDashboard({
       </table>
     `;
 
-    printPDFReport('Supervisor Program Summary', htmlContent);
-    toastSuccess('Printable report opened.');
+    printPDFReport(t('populationRiskAnalyticsTitle'), htmlContent, t);
+    toastSuccess(t('printableReportOpened'));
   };
 
   return (
@@ -196,9 +196,9 @@ export default function SupervisorDashboard({
         <div className="flex justify-between items-center flex-wrap gap-2 pb-3 border-b border-slate-100">
           <div>
             <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <BrainCircuit size={18} className="text-sky-600" /> Population Health Analytics
+              <BrainCircuit size={18} className="text-sky-600" /> {t('populationRiskAnalyticsTitle')}
             </h3>
-            <p className="text-xs text-slate-500 mt-0.5">Demographic risk stratification and chronic disease distributions</p>
+            <p className="text-xs text-slate-500 mt-0.5">{t('popAnalyticsDesc')}</p>
           </div>
 
           <div className="flex gap-1 bg-slate-100 p-1 rounded-lg">
@@ -206,19 +206,19 @@ export default function SupervisorDashboard({
               className={`btn text-xs ${chartView === 'risk' ? 'btn-primary' : 'text-slate-600'}`}
               onClick={() => setChartView('risk')}
             >
-              Risk Distribution
+              {t('riskDistTab')}
             </button>
             <button 
               className={`btn text-xs ${chartView === 'prevalence' ? 'btn-primary' : 'text-slate-600'}`}
               onClick={() => setChartView('prevalence')}
             >
-              Disease Prevalence
+              {t('diseasePrevTab')}
             </button>
             <button 
               className={`btn text-xs ${chartView === 'age' ? 'btn-primary' : 'text-slate-600'}`}
               onClick={() => setChartView('age')}
             >
-              Age Cohorts
+              {t('ageCohortsTab')}
             </button>
           </div>
         </div>
@@ -230,20 +230,20 @@ export default function SupervisorDashboard({
       </div>
       )}
 
-      {/* Staff Registration & Approval Queue (Supervisor Verification Gate) */}
+      {/* Staff Registration & Approval Queue */}
       {activeTab === 'chws' && (
         <div className="card-box space-y-4">
           <div className="flex justify-between items-center">
             <div>
               <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <Shield size={18} className="text-amber-600" /> Staff Registration & Access Approvals
+                <Shield size={18} className="text-amber-600" /> {t('staffRegApprovalsTitle')}
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                Verify new frontline healthcare worker registrations. Approved accounts can sync field records.
+                {t('staffRegApprovalsDesc')}
               </p>
             </div>
             <span className="badge badge-warning text-xs font-mono">
-              {staffProfiles.filter(s => s.status === 'pending').length} Pending Approval
+              {staffProfiles.filter(s => s.status === 'pending').length} {t('pendingApprovalBadge')}
             </span>
           </div>
 
@@ -251,52 +251,52 @@ export default function SupervisorDashboard({
             <table className="custom-table">
               <thead>
                 <tr>
-                  <th>Staff Member</th>
-                  <th>Assigned Role</th>
-                  <th>Subcenter / Location</th>
-                  <th>Status</th>
-                  <th>Supervisor Actions</th>
+                  <th>{t('colStaffMember')}</th>
+                  <th>{t('colAssignedRole')}</th>
+                  <th>{t('colSubcenter')}</th>
+                  <th>{t('colStatus')}</th>
+                  <th>{t('colSupervisorActions')}</th>
                 </tr>
               </thead>
               <tbody>
                 {staffProfiles.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="text-center py-6 text-xs text-slate-400">
-                      No staff registrations found.
+                      {t('noStaffRegFound')}
                     </td>
                   </tr>
                 ) : (
                   staffProfiles.map(p => (
                     <tr key={p.id}>
                       <td>
-                        <strong className="text-xs text-slate-900 block">{p.full_name || 'Staff Member'}</strong>
+                        <strong className="text-xs text-slate-900 block">{p.full_name || t('colStaffMember')}</strong>
                         <span className="text-3xs text-slate-400 font-mono">{p.email}</span>
                       </td>
                       <td>
                         <span className="badge badge-primary uppercase text-3xs font-mono">{p.role}</span>
                       </td>
                       <td>
-                        <span className="text-xs text-slate-700">{p.subcenter || 'Primary Subcenter'}</span>
+                        <span className="text-xs text-slate-700">{p.subcenter || t('colSubcenter')}</span>
                       </td>
                       <td>
                         {p.status === 'approved' && (
                           <span className="badge badge-risk-low flex items-center gap-1 w-fit">
-                            <CheckCircle2 size={12} /> Approved
+                            <CheckCircle2 size={12} /> {t('statusApproved')}
                           </span>
                         )}
                         {p.status === 'pending' && (
                           <span className="badge badge-risk-high flex items-center gap-1 w-fit">
-                            <Shield size={12} /> Pending Approval
+                            <Shield size={12} /> {t('pendingApprovalBadge')}
                           </span>
                         )}
                         {p.status === 'suspended' && (
                           <span className="badge badge-risk-high flex items-center gap-1 w-fit" style={{ background: '#fef3c7', color: '#92400e', borderColor: '#fcd34d' }}>
-                            <Ban size={12} /> Suspended
+                            <Ban size={12} /> {t('statusSuspended')}
                           </span>
                         )}
                         {p.status === 'rejected' && (
                           <span className="badge badge-risk-critical flex items-center gap-1 w-fit">
-                            <UserX size={12} /> Rejected
+                            <UserX size={12} /> {t('statusRejected')}
                           </span>
                         )}
                       </td>
@@ -307,9 +307,9 @@ export default function SupervisorDashboard({
                               type="button"
                               className="btn btn-primary text-2xs py-1 px-2 flex items-center gap-1"
                               onClick={() => handleUpdateStaffStatus(p.id, 'approved')}
-                              title="Approve staff account"
+                              title={t('approveStaffTitle')}
                             >
-                              <UserCheck size={13} /> Approve
+                              <UserCheck size={13} /> {t('approveBtn')}
                             </button>
                           )}
                           {p.status === 'approved' && (
@@ -317,9 +317,9 @@ export default function SupervisorDashboard({
                               type="button"
                               className="btn btn-secondary text-2xs py-1 px-2 flex items-center gap-1"
                               onClick={() => handleUpdateStaffStatus(p.id, 'suspended')}
-                              title="Suspend staff account"
+                              title={t('suspendStaffTitle')}
                             >
-                              <Ban size={13} /> Suspend
+                              <Ban size={13} /> {t('suspendBtn')}
                             </button>
                           )}
                           {p.status !== 'rejected' && (
@@ -327,9 +327,9 @@ export default function SupervisorDashboard({
                               type="button"
                               className="btn btn-danger-outline text-2xs py-1 px-2 flex items-center gap-1"
                               onClick={() => handleUpdateStaffStatus(p.id, 'rejected')}
-                              title="Reject staff registration"
+                              title={t('rejectStaffTitle')}
                             >
-                              <UserX size={13} /> Reject
+                              <UserX size={13} /> {t('rejectBtn')}
                             </button>
                           )}
                         </div>
@@ -349,9 +349,9 @@ export default function SupervisorDashboard({
         <div className="flex justify-between items-center">
           <div>
             <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <Users size={18} className="text-sky-600" /> CHW Field Caseload Performance
+              <Users size={18} className="text-sky-600" /> {t('chwCaseloadTitle')}
             </h3>
-            <p className="text-xs text-slate-500 mt-0.5">Field worker coverage, screenings completed, and high risk cases identified</p>
+            <p className="text-xs text-slate-500 mt-0.5">{t('chwCaseloadDesc')}</p>
           </div>
         </div>
 
@@ -359,12 +359,12 @@ export default function SupervisorDashboard({
           <table className="custom-table">
             <thead>
               <tr>
-                <th>Health Worker</th>
-                <th>Assigned Village Sector</th>
-                <th>Screenings Completed</th>
-                <th>High Risk Identified</th>
-                <th>Referrals Dispatched</th>
-                <th>Sync Health</th>
+                <th>{t('colHealthWorker')}</th>
+                <th>{t('colVillageSector')}</th>
+                <th>{t('colScreeningsDone')}</th>
+                <th>{t('colHighRiskFound')}</th>
+                <th>{t('colReferralsSent')}</th>
+                <th>{t('colSyncHealth')}</th>
               </tr>
             </thead>
             <tbody>
@@ -375,15 +375,15 @@ export default function SupervisorDashboard({
                       <div className="patient-avatar-sm">{chw.name.charAt(0)}</div>
                       <div>
                         <strong className="text-sm text-slate-900 block">{chw.name}</strong>
-                        <span className="text-2xs text-slate-400 font-mono">ID: {chw.id} • {chw.phone}</span>
+                        <span className="text-2xs text-slate-400 font-mono">{chw.id} • {chw.phone}</span>
                       </div>
                     </div>
                   </td>
                   <td><span className="text-xs text-slate-700">{chw.village}</span></td>
                   <td><strong className="text-xs text-slate-900">{chw.screeningsCompleted}</strong></td>
-                  <td><span className="badge badge-risk-high">{chw.highRiskIdentified} cases</span></td>
-                  <td><span className="badge badge-primary">{chw.referralsDispatched} referrals</span></td>
-                  <td><span className="badge badge-risk-low flex items-center gap-1"><CheckCircle2 size={12} /> Synced</span></td>
+                  <td><span className="badge badge-risk-high">{chw.highRiskIdentified} {t('casesSuffix')}</span></td>
+                  <td><span className="badge badge-primary">{chw.referralsDispatched} {t('referralsSuffix')}</span></td>
+                  <td><span className="badge badge-risk-low flex items-center gap-1"><CheckCircle2 size={12} /> {t('syncedBadge')}</span></td>
                 </tr>
               ))}
             </tbody>
@@ -396,10 +396,10 @@ export default function SupervisorDashboard({
         <section className="card-box space-y-4" aria-labelledby="referral-operations-heading">
           <div className="card-box-header">
             <div>
-              <h2 id="referral-operations-heading" className="text-lg font-bold text-slate-900 flex items-center gap-2"><Hospital size={19} className="text-indigo-600" /> Referral Operations</h2>
-              <p className="text-xs text-slate-500 mt-1">Monitor pending, approved, and community-managed cases.</p>
+              <h2 id="referral-operations-heading" className="text-lg font-bold text-slate-900 flex items-center gap-2"><Hospital size={19} className="text-indigo-600" /> {t('referralOpsTitle')}</h2>
+              <p className="text-xs text-slate-500 mt-1">{t('referralOpsDesc')}</p>
             </div>
-            <span className="badge badge-risk-moderate">{pendingReferralCount} pending</span>
+            <span className="badge badge-risk-moderate">{pendingReferralCount} {t('pendingStatus')}</span>
           </div>
           <div className="grid-2-col gap-4">
             {patients.filter((patient) => patient.referral).map((patient) => (
@@ -412,7 +412,7 @@ export default function SupervisorDashboard({
                   <span className={`badge ${patient.referral.status === 'Approved' ? 'badge-risk-low' : patient.referral.status === 'Declined' ? 'badge-neutral' : 'badge-risk-moderate'}`}>{patient.referral.status}</span>
                 </div>
                 <p className="text-xs text-slate-600">{patient.referral.reason}</p>
-                <button type="button" className="btn btn-secondary text-xs w-full" onClick={() => setInspectedPatient(patient)}>Inspect clinical record</button>
+                <button type="button" className="btn btn-secondary text-xs w-full" onClick={() => setInspectedPatient(patient)}>{t('inspectRecordBtn')}</button>
               </article>
             ))}
           </div>
@@ -423,36 +423,36 @@ export default function SupervisorDashboard({
         <section className="card-box space-y-4" aria-labelledby="reports-heading">
           <div className="card-box-header">
             <div>
-              <h2 id="reports-heading" className="text-lg font-bold text-slate-900 flex items-center gap-2"><FileText size={19} className="text-sky-600" /> Program Report Builder</h2>
-              <p className="text-xs text-slate-500 mt-1">Filter the cohort, inspect records, then print or export the current report.</p>
+              <h2 id="reports-heading" className="text-lg font-bold text-slate-900 flex items-center gap-2"><FileText size={19} className="text-sky-600" /> {t('reportBuilderTitle')}</h2>
+              <p className="text-xs text-slate-500 mt-1">{t('reportBuilderDesc')}</p>
             </div>
-            <span className="badge badge-primary">{filteredPatients.length} records · {syncLogs.length} sync events</span>
+            <span className="badge badge-primary">{filteredPatients.length} {t('recordsSuffix')} · {syncLogs.length} {t('syncEventsSuffix')}</span>
           </div>
           <div className="flex items-center gap-3 flex-wrap">
             <div className="search-bar-sm flex-1">
               <Search size={14} className="text-slate-400" />
-              <input className="form-input text-xs" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Search name or patient ID" />
+              <input className="form-input text-xs" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder={t('searchNameIdPlaceholder')} />
             </div>
-            <select className="form-input text-xs w-36" value={filterRisk} onChange={(event) => setFilterRisk(event.target.value)} aria-label="Filter report by risk level">
-              <option value="all">All risk levels</option>
-              <option value="critical">Critical</option>
-              <option value="high">High</option>
-              <option value="moderate">Moderate</option>
-              <option value="low">Low</option>
+            <select className="form-input text-xs w-36" value={filterRisk} onChange={(event) => setFilterRisk(event.target.value)} aria-label={t('filterByRiskAria')}>
+              <option value="all">{t('allRiskLevelsOption')}</option>
+              <option value="critical">{t('criticalRisk')}</option>
+              <option value="high">{t('highRisk')}</option>
+              <option value="moderate">{t('moderateRisk')}</option>
+              <option value="low">{t('lowRisk')}</option>
             </select>
           </div>
           <div className="table-responsive">
             <table className="custom-table">
-              <thead><tr><th>Patient</th><th>Vitals</th><th>Risk</th><th>Referral</th><th>Assigned CHW</th><th>Action</th></tr></thead>
+              <thead><tr><th>{t('colPatient')}</th><th>{t('colVitals')}</th><th>{t('colRisk')}</th><th>{t('colReferral')}</th><th>{t('colAssignedChw')}</th><th>{t('colAction')}</th></tr></thead>
               <tbody>
                 {filteredPatients.map((patient) => (
                   <tr key={patient.id}>
                     <td><strong>{patient.name}</strong><span className="block text-2xs text-slate-500">{patient.id}</span></td>
                     <td>{patient.systolic}/{patient.diastolic} mmHg · {patient.glucose} mg/dL</td>
-                    <td><span className="badge badge-neutral">{patient.evaluation?.overallRiskLevel || 'Low'}</span></td>
-                    <td>{patient.referral?.status || 'None'}</td>
-                    <td>{patient.assignedCHW || 'Field CHW'}</td>
-                    <td><button type="button" className="btn btn-secondary text-xs" onClick={() => setInspectedPatient(patient)}>View</button></td>
+                    <td><span className="badge badge-neutral">{patient.evaluation?.overallRiskLevel || t('lowRisk')}</span></td>
+                    <td>{patient.referral?.status || t('noneLabel')}</td>
+                    <td>{patient.assignedCHW || t('fieldChwLabel')}</td>
+                    <td><button type="button" className="btn btn-secondary text-xs" onClick={() => setInspectedPatient(patient)}>{t('viewBtn')}</button></td>
                   </tr>
                 ))}
               </tbody>

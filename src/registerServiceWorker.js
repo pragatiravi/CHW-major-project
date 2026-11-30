@@ -36,6 +36,13 @@ export async function promptPWAInstall() {
   }
 }
 
+const UPDATE_PROMPT_BY_LANG = {
+  en: 'A new version of CHW Toolkit is available. Reload now to update?',
+  hi: 'CHW टूलकिट का नया संस्करण उपलब्ध है। अपडेट करने के लिए अभी रीलोड करें?',
+  kn: 'CHW ಟೂಲ್‌ಕಿಟ್‌ನ ಹೊಸ ಆವೃತ್ತಿ ಲಭ್ಯವಿದೆ. ನವೀಕರಿಸಲು ಈಗಲೇ ಮರುಲೋಡ್ ಮಾಡುವುದೇ?',
+  mr: 'CHW टूलकिटची नवीन आवृत्ती उपलब्ध आहे. अद्यतनित करण्यासाठी आता रीलोड करायचे का?'
+};
+
 export function initPWA() {
   if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
     try {
@@ -43,7 +50,9 @@ export function initPWA() {
         immediate: true,
         onNeedRefresh() {
           console.info('CHW Toolkit update ready.');
-          if (typeof window !== 'undefined' && window.confirm('A new version of CHW Toolkit is available. Reload now to update?')) {
+          const lang = (window.localStorage && window.localStorage.getItem('chw_app_language')) || 'en';
+          const promptText = UPDATE_PROMPT_BY_LANG[lang] || UPDATE_PROMPT_BY_LANG.en;
+          if (typeof window !== 'undefined' && window.confirm(promptText)) {
             updateSW(true);
           }
         },

@@ -23,7 +23,7 @@ export default function LandingPage({
 
   return (
     <div className="public-landing-container">
-      <a className="skip-link" href="#main-content">Skip to main content</a>
+      <a className="skip-link" href="#main-content">{t('skipToMain')}</a>
       {/* 1. PROFESSIONAL NAVIGATION TOPBAR */}
       <header className="landing-nav">
         <div className="landing-nav-inner">
@@ -32,8 +32,8 @@ export default function LandingPage({
               <Heart size={22} />
             </div>
             <div>
-              <span className="brand-title">CHW Healthcare Toolkit</span>
-              <span className="brand-subtitle">Clinical Decision Support & Community EMR</span>
+              <span className="brand-title">{t('appTitle')}</span>
+              <span className="brand-subtitle">{t('appSubtitle')}</span>
             </div>
           </div>
 
@@ -46,7 +46,7 @@ export default function LandingPage({
                 document.getElementById('capabilities')?.scrollIntoView({ behavior: 'smooth' });
               }}
             >
-              Capabilities
+              {t('landingNavCapabilities')}
             </a>
             <a 
               href="#pathway" 
@@ -56,7 +56,7 @@ export default function LandingPage({
                 document.getElementById('pathway')?.scrollIntoView({ behavior: 'smooth' });
               }}
             >
-              Clinical Pathway
+              {t('landingNavPathway')}
             </a>
             <a 
               href="#roles" 
@@ -66,7 +66,7 @@ export default function LandingPage({
                 document.getElementById('roles')?.scrollIntoView({ behavior: 'smooth' });
               }}
             >
-              Role Solutions
+              {t('landingNavRoles')}
             </a>
           </nav>
 
@@ -75,9 +75,8 @@ export default function LandingPage({
             <button 
               className="btn btn-primary"
               onClick={() => handleOpenAuth('chw')}
-              style={{ minHeight: '44px' }}
             >
-              {t('signInToWorkspace') || 'Sign In to Workspace'} <ArrowRight size={15} />
+              {t('signInToWorkspace')} <ArrowRight size={15} />
             </button>
           </div>
         </div>
@@ -90,13 +89,13 @@ export default function LandingPage({
             {/* Left Column: Headline, Description & CTAs */}
             <div className="hero-text-column">
               <span className="hero-eyebrow">
-                <BrainCircuit size={14} /> {t('appSubtitle') || 'Clinical Decision Support & EMR'}
+                <BrainCircuit size={14} /> {t('appSubtitle')}
               </span>
               <h1 className="hero-headline">
-                {t('landingHeroHeadline') || 'Intelligent chronic care, built for frontline healthcare.'}
+                {t('landingHeroHeadline')}
               </h1>
               <p className="hero-description">
-                {t('landingHeroSubheadline') || 'Empowering Community Health Workers and Clinicians with offline-first risk stratification, standardized counselling protocols, and seamless hospital referral pathways.'}
+                {t('landingHeroSubheadline')}
               </p>
 
               <div className="hero-actions">
@@ -104,13 +103,13 @@ export default function LandingPage({
                   className="btn btn-primary btn-lg"
                   onClick={() => handleOpenAuth('chw')}
                 >
-                  {t('launchDemo') || 'Access CHW Field Workspace'} <ArrowRight size={16} />
+                  {t('launchDemo')} <ArrowRight size={16} />
                 </button>
                 <button 
                   className="btn btn-secondary btn-lg"
                   onClick={() => handleOpenAuth('chw')}
                 >
-                  {t('signInToWorkspace') || 'Sign In to Workspace'}
+                  {t('signInToWorkspace')}
                 </button>
               </div>
             </div>
@@ -120,43 +119,43 @@ export default function LandingPage({
               <div className="product-mockup-card">
                 <div className="mockup-header">
                   <div>
-                    <span className="text-2xs font-bold text-slate-400 uppercase tracking-wider block">Clinical Screening Preview</span>
+                    <span className="text-2xs font-bold text-slate-400 uppercase tracking-wider block">{t('mockupPreviewLabel')}</span>
                     <strong className="text-base text-slate-900 font-bold block mt-0.5">Priya Sharma</strong>
-                    <span className="text-xs text-slate-500 font-mono">ID: P7204 • Age 54 • Female</span>
+                    <span className="text-xs text-slate-500 font-mono">{t('mockupSampleMeta')}</span>
                   </div>
-                  <span className="badge badge-risk-high">High Risk</span>
+                  <span className="badge badge-risk-high">{t('highRisk')}</span>
                 </div>
 
                 {/* Vitals Row */}
                 <div className="mockup-vitals-row">
                   <div className="mockup-vital-card sky">
-                    <span className="text-2xs font-bold text-sky-800 uppercase block">Blood Pressure</span>
+                    <span className="text-2xs font-bold text-sky-800 uppercase block">{t('bloodPressure')}</span>
                     <div className="text-lg font-bold text-sky-950 mt-0.5">158 / 96 <span className="text-xs font-normal text-slate-500">mmHg</span></div>
-                    <span className="text-2xs text-sky-700 font-medium block mt-0.5">Stage 2 Hypertension</span>
+                    <span className="text-2xs text-sky-700 font-medium block mt-0.5">{t('mockupStage2Htn')}</span>
                   </div>
 
                   <div className="mockup-vital-card amber">
-                    <span className="text-2xs font-bold text-amber-800 uppercase block">Blood Glucose</span>
+                    <span className="text-2xs font-bold text-amber-800 uppercase block">{t('bloodSugar')}</span>
                     <div className="text-lg font-bold text-amber-950 mt-0.5">142 <span className="text-xs font-normal text-slate-500">mg/dL</span></div>
-                    <span className="text-2xs text-amber-700 font-medium block mt-0.5">Fasting Reading</span>
+                    <span className="text-2xs text-amber-700 font-medium block mt-0.5">{t('mockupFastingReading')}</span>
                   </div>
                 </div>
 
                 {/* Contributing Factor */}
                 <div className="mockup-factor-box">
-                  <strong className="text-slate-900 block text-xs mb-1">Key Contributing Clinical Factors:</strong>
+                  <strong className="text-slate-900 block text-xs mb-1">{t('mockupFactorsTitle')}</strong>
                   <div className="text-2xs text-slate-600 space-y-1">
-                    <div>• Systolic BP 158 mmHg (&gt; 140 Stage 2 guideline)</div>
-                    <div>• Fasting glucose 142 mg/dL with family history</div>
+                    <div>• {t('mockupFactor1')}</div>
+                    <div>• {t('mockupFactor2')}</div>
                   </div>
                 </div>
 
                 {/* Action Recommendation */}
                 <div className="flex justify-between items-center pt-2 border-t border-slate-100">
                   <div className="text-2xs text-slate-600">
-                    Recommended: <strong>Doctor Referral & ThinkLets</strong>
+                    {t('mockupRecommendedLabel')} <strong>{t('mockupRecommendedVal')}</strong>
                   </div>
-                  <span className="badge badge-primary text-2xs">7-Day Recall</span>
+                  <span className="badge badge-primary text-2xs">{t('mockupRecallBadge')}</span>
                 </div>
               </div>
             </div>
@@ -168,26 +167,26 @@ export default function LandingPage({
           <div className="stats-grid-horizontal">
             <div className="stat-card-clean">
               <div className="stat-card-number">100%</div>
-              <div className="stat-card-title">Offline-First</div>
-              <div className="stat-card-sub">Zero internet required in the field</div>
+              <div className="stat-card-title">{t('statOfflineTitle')}</div>
+              <div className="stat-card-sub">{t('statOfflineSub')}</div>
             </div>
 
             <div className="stat-card-clean">
               <div className="stat-card-number">2</div>
-              <div className="stat-card-title">Chronic Protocols</div>
-              <div className="stat-card-sub">Hypertension & Diabetes guidelines</div>
+              <div className="stat-card-title">{t('statProtocolsTitle')}</div>
+              <div className="stat-card-sub">{t('statProtocolsSub')}</div>
             </div>
 
             <div className="stat-card-clean">
               <div className="stat-card-number">HL7 FHIR</div>
-              <div className="stat-card-title">Interoperable R4</div>
-              <div className="stat-card-sub">Standard LOINC medical exports</div>
+              <div className="stat-card-title">{t('statFhirTitle')}</div>
+              <div className="stat-card-sub">{t('statFhirSub')}</div>
             </div>
 
             <div className="stat-card-clean">
               <div className="stat-card-number">5</div>
-              <div className="stat-card-title">Unified Portals</div>
-              <div className="stat-card-sub">CHW, Doctor, Patient, Supervisor, Admin</div>
+              <div className="stat-card-title">{t('statPortalsTitle')}</div>
+              <div className="stat-card-sub">{t('statPortalsSub')}</div>
             </div>
           </div>
         </div>
@@ -197,10 +196,10 @@ export default function LandingPage({
       <section className="landing-section">
         <div className="container">
           <div className="section-header-center">
-            <span className="section-kicker">Core System Architecture</span>
-            <h2 className="section-title">Designed specifically for community care</h2>
+            <span className="section-kicker">{t('landingArchKicker')}</span>
+            <h2 className="section-title">{t('landingArchTitle')}</h2>
             <p className="section-desc">
-              Bridging the last-mile gap between household screenings and hospital care.
+              {t('landingArchDesc')}
             </p>
           </div>
 
@@ -209,9 +208,9 @@ export default function LandingPage({
               <div className="feature-icon-box">
                 <BrainCircuit size={24} />
               </div>
-              <h3 className="feature-heading">Explainable Risk Assessment</h3>
+              <h3 className="feature-heading">{t('featExplainableTitle')}</h3>
               <p className="feature-body">
-                Deterministic clinical decision support aligned with AHA and ADA guidelines. Transparent feature attribution explains why each risk level is flagged.
+                {t('featExplainableDesc')}
               </p>
             </div>
 
@@ -219,9 +218,9 @@ export default function LandingPage({
               <div className="feature-icon-box">
                 <WifiOff size={24} />
               </div>
-              <h3 className="feature-heading">Offline-First Field Care</h3>
+              <h3 className="feature-heading">{t('featOfflineTitle')}</h3>
               <p className="feature-body">
-                Field screenings, patient vitals, and medication tracking persist locally without connectivity. Automated batch synchronization occurs when reconnected.
+                {t('featOfflineDesc')}
               </p>
             </div>
 
@@ -229,9 +228,9 @@ export default function LandingPage({
               <div className="feature-icon-box">
                 <Hospital size={24} />
               </div>
-              <h3 className="feature-heading">Connected Clinical Workflow</h3>
+              <h3 className="feature-heading">{t('featConnectedTitle')}</h3>
               <p className="feature-body">
-                Closed-loop referral pipeline directly routes high-risk cases from frontline health workers to hospital doctors for fast clinical review and prescription approval.
+                {t('featConnectedDesc')}
               </p>
             </div>
           </div>
@@ -242,42 +241,42 @@ export default function LandingPage({
       <section className="landing-section bg-white border-t border-b border-slate-200" id="pathway">
         <div className="container">
           <div className="section-header-center">
-            <span className="section-kicker">Continuum of Care</span>
-            <h2 className="section-title">5-Step Frontline Clinical Pathway</h2>
+            <span className="section-kicker">{t('pathwayKicker')}</span>
+            <h2 className="section-title">{t('pathwayTitle')}</h2>
             <p className="section-desc">
-              How the platform standardizes community health delivery from household screening to specialist consultation.
+              {t('pathwayDesc')}
             </p>
           </div>
 
           <div className="pathway-grid-5">
             <div className="pathway-node-card">
               <div className="pathway-node-number">1</div>
-              <h4 className="pathway-node-title">Screening</h4>
-              <p className="pathway-node-desc">CHW collects vitals, symptoms, and biometrics in the field.</p>
+              <h4 className="pathway-node-title">{t('step1Title')}</h4>
+              <p className="pathway-node-desc">{t('step1Desc')}</p>
             </div>
 
             <div className="pathway-node-card">
               <div className="pathway-node-number">2</div>
-              <h4 className="pathway-node-title">Assessment</h4>
-              <p className="pathway-node-desc">Clinical engine scores risk and attributes contributing factors.</p>
+              <h4 className="pathway-node-title">{t('step2Title')}</h4>
+              <p className="pathway-node-desc">{t('step2Desc')}</p>
             </div>
 
             <div className="pathway-node-card">
               <div className="pathway-node-number">3</div>
-              <h4 className="pathway-node-title">Counselling</h4>
-              <p className="pathway-node-desc">ThinkLets scripts guide lifestyle counselling and salt reduction.</p>
+              <h4 className="pathway-node-title">{t('step3Title')}</h4>
+              <p className="pathway-node-desc">{t('step3Desc')}</p>
             </div>
 
             <div className="pathway-node-card">
               <div className="pathway-node-number">4</div>
-              <h4 className="pathway-node-title">Doctor Triage</h4>
-              <p className="pathway-node-desc">Clinician reviews referral queue, adjusts meds, and approves plan.</p>
+              <h4 className="pathway-node-title">{t('step4Title')}</h4>
+              <p className="pathway-node-desc">{t('step4Desc')}</p>
             </div>
 
             <div className="pathway-node-card">
               <div className="pathway-node-number">5</div>
-              <h4 className="pathway-node-title">Follow-up</h4>
-              <p className="pathway-node-desc">Household recall visit ensures medication adherence and vital checks.</p>
+              <h4 className="pathway-node-title">{t('step5Title')}</h4>
+              <p className="pathway-node-desc">{t('step5Desc')}</p>
             </div>
           </div>
         </div>
@@ -287,10 +286,10 @@ export default function LandingPage({
       <section className="landing-section" id="roles">
         <div className="container">
           <div className="section-header-center">
-            <span className="section-kicker">Tailored Workspaces</span>
-            <h2 className="section-title">Role Solutions for Every Stakeholder</h2>
+            <span className="section-kicker">{t('rolesKicker')}</span>
+            <h2 className="section-title">{t('rolesTitle')}</h2>
             <p className="section-desc">
-              Dedicated interfaces optimized for field health workers, doctors, patients, supervisors, and administrators.
+              {t('rolesDesc')}
             </p>
           </div>
 
@@ -301,13 +300,13 @@ export default function LandingPage({
                 <div className="feature-icon-box mb-3">
                   <Users size={20} />
                 </div>
-                <h4 className="font-bold text-slate-900 text-sm">Community Health Worker</h4>
+                <h4 className="font-bold text-slate-900 text-sm">{t('roleCHW')}</h4>
                 <p className="text-xs text-slate-600 mt-2">
-                  Household screening wizard, offline sync queue, ThinkLets voice-assisted counselling, and hospital referral generation.
+                  {t('roleChwDesc')}
                 </p>
               </div>
               <button className="btn btn-secondary text-xs mt-4 w-full" onClick={() => handleOpenAuth('chw')}>
-                Sign in as CHW <ArrowRight size={14} />
+                {t('signInAsChw')} <ArrowRight size={14} />
               </button>
             </div>
 
@@ -317,13 +316,13 @@ export default function LandingPage({
                 <div className="feature-icon-box mb-3">
                   <Stethoscope size={20} />
                 </div>
-                <h4 className="font-bold text-slate-900 text-sm">Hospital Medical Officer</h4>
+                <h4 className="font-bold text-slate-900 text-sm">{t('roleDoctor')}</h4>
                 <p className="text-xs text-slate-600 mt-2">
-                  Priority referral triage queue, explainable vital drivers, clinical orders, and prescription dosage approvals.
+                  {t('roleDoctorDesc')}
                 </p>
               </div>
               <button className="btn btn-secondary text-xs mt-4 w-full" onClick={() => handleOpenAuth('doctor')}>
-                Sign in as Doctor <ArrowRight size={14} />
+                {t('signInAsDoctor')} <ArrowRight size={14} />
               </button>
             </div>
 
@@ -333,13 +332,13 @@ export default function LandingPage({
                 <div className="feature-icon-box mb-3">
                   <Heart size={20} />
                 </div>
-                <h4 className="font-bold text-slate-900 text-sm">Patient & Family</h4>
+                <h4 className="font-bold text-slate-900 text-sm">{t('rolePatient')}</h4>
                 <p className="text-xs text-slate-600 mt-2">
-                  Bilingual English / Kannada health passport, daily pill checklist, prescription OCR scanner, and Emergency SOS dispatch.
+                  {t('rolePatientDesc')}
                 </p>
               </div>
               <button className="btn btn-secondary text-xs mt-4 w-full" onClick={() => handleOpenAuth('patient')}>
-                Sign in as Patient <ArrowRight size={14} />
+                {t('signInAsPatient')} <ArrowRight size={14} />
               </button>
             </div>
 
@@ -349,13 +348,13 @@ export default function LandingPage({
                 <div className="feature-icon-box mb-3">
                   <UserCheck size={20} />
                 </div>
-                <h4 className="font-bold text-slate-900 text-sm">Health Supervisor</h4>
+                <h4 className="font-bold text-slate-900 text-sm">{t('roleSupervisor')}</h4>
                 <p className="text-xs text-slate-600 mt-2">
-                  Population health analytics, CHW field monitoring, referral pipeline audits, and printable PDF/CSV summaries.
+                  {t('roleSupervisorDesc')}
                 </p>
               </div>
               <button className="btn btn-secondary text-xs mt-4 w-full" onClick={() => handleOpenAuth('supervisor')}>
-                Sign in as Supervisor <ArrowRight size={14} />
+                {t('signInAsSupervisor')} <ArrowRight size={14} />
               </button>
             </div>
 
@@ -365,13 +364,13 @@ export default function LandingPage({
                 <div className="feature-icon-box mb-3">
                   <Database size={20} />
                 </div>
-                <h4 className="font-bold text-slate-900 text-sm">System Administrator</h4>
+                <h4 className="font-bold text-slate-900 text-sm">{t('roleAdmin')}</h4>
                 <p className="text-xs text-slate-600 mt-2">
-                  Clinical Scoring Test Lab validation, HL7 FHIR R4 Bundle exports, CDSS threshold calibration, and audit trails.
+                  {t('roleAdminDesc')}
                 </p>
               </div>
               <button className="btn btn-secondary text-xs mt-4 w-full" onClick={() => handleOpenAuth('admin')}>
-                Sign in as Admin <ArrowRight size={14} />
+                {t('signInAsAdmin')} <ArrowRight size={14} />
               </button>
             </div>
           </div>
@@ -383,12 +382,12 @@ export default function LandingPage({
         <div className="trust-disclaimer-card">
           <ShieldCheck size={28} className="text-sky-700 flex-shrink-0 mt-0.5" />
           <div className="text-xs text-slate-700 space-y-1">
-            <strong className="text-slate-900 text-sm block">Clinical Decision Support System (CDSS) Notice</strong>
+            <strong className="text-slate-900 text-sm block">{t('cdssNoticeTitle')}</strong>
             <p>
-              This platform provides rule-based and guideline-aligned clinical decision support based on AHA (American Heart Association) and ADA (American Diabetes Association) clinical standards.
+              {t('cdssNoticeBody')}
             </p>
             <p className="text-2xs text-slate-500">
-              CDSS outputs are advisory tools designed to assist qualified healthcare workers and do not replace professional medical diagnosis, laboratory testing, or clinical judgement.
+              {t('cdssAdvisoryNote')}
             </p>
           </div>
         </div>
@@ -400,10 +399,10 @@ export default function LandingPage({
       <footer className="landing-footer">
         <div className="container flex justify-between items-center flex-wrap gap-4">
           <div>
-            <strong>CHW Healthcare Toolkit</strong> • Clinical Decision Support & Community EMR
+            <strong>{t('appTitle')}</strong> • {t('appSubtitle')}
           </div>
           <div className="text-2xs text-slate-400">
-            Compliant with HL7 FHIR R4 & LOINC Standards • Offline-First Architecture
+            {t('landingFooterSub')}
           </div>
         </div>
       </footer>

@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
-import { createContext, useContext, useState, useCallback } from 'react';
+import { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import { TRANSLATIONS } from '../../utils/translations';
 
 const LanguageContext = createContext(null);
@@ -45,6 +45,16 @@ export function LanguageProvider({ children }) {
     return key;
   }, [language]);
 
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = language;
+      const dict = TRANSLATIONS[language] || TRANSLATIONS.en;
+      if (dict?.appPageTitle) {
+        document.title = dict.appPageTitle;
+      }
+    }
+  }, [language]);
+
   return (
     <LanguageContext.Provider value={{ language, setLanguage, t, languages: AVAILABLE_LANGUAGES }}>
       {children}
@@ -57,7 +67,7 @@ export function useLanguage() {
   if (!context) {
     return {
       language: 'en',
-      setLanguage: () => {},
+      setLanguage: () => { },
       t: (k) => k,
       languages: AVAILABLE_LANGUAGES
     };

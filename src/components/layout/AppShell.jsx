@@ -99,35 +99,35 @@ export default function AppShell({
   const roleMeta = {
     chw: {
       title: t('roleCHW'),
-      badge: 'Frontline Field EMR',
+      badge: t('roleBadgeChw'),
       icon: Users,
       color: 'text-sky-600',
       bgColor: 'bg-sky-50'
     },
     doctor: {
       title: t('roleDoctor'),
-      badge: 'Clinical Referral Review',
+      badge: t('roleBadgeDoctor'),
       icon: Stethoscope,
       color: 'text-indigo-600',
       bgColor: 'bg-indigo-50'
     },
     patient: {
       title: t('rolePatient'),
-      badge: 'Personal Health Passport',
+      badge: t('roleBadgePatient'),
       icon: Heart,
       color: 'text-emerald-600',
       bgColor: 'bg-emerald-50'
     },
     supervisor: {
       title: t('roleSupervisor'),
-      badge: 'Population Analytics',
+      badge: t('roleBadgeSupervisor'),
       icon: Activity,
       color: 'text-amber-600',
       bgColor: 'bg-amber-50'
     },
     admin: {
       title: t('roleAdmin'),
-      badge: 'Infrastructure & FHIR',
+      badge: t('roleBadgeAdmin'),
       icon: Settings,
       color: 'text-purple-600',
       bgColor: 'bg-purple-50'
@@ -138,7 +138,7 @@ export default function AppShell({
     chw: [
       { id: 'home', label: t('navDashboard'), icon: Home },
       { id: 'patients', label: t('navPatients'), icon: Users },
-      { id: 'screening', label: t('navScreening'), icon: BrainCircuit, badge: '7-Step' },
+      { id: 'screening', label: t('navScreening'), icon: BrainCircuit, badge: t('navBadge7Step') },
       { id: 'counselling', label: t('navCounselling'), icon: BookOpen },
       { id: 'referrals', label: t('navReferrals'), icon: Hospital },
       { id: 'medications', label: t('navMedications'), icon: Pill },
@@ -146,14 +146,14 @@ export default function AppShell({
       { id: 'offline', label: t('navOfflineSync'), icon: WifiOff, count: offlineQueueCount }
     ],
     doctor: [
-      { id: 'triage', label: t('navTriage'), icon: Hospital, badge: 'Priority' },
+      { id: 'triage', label: t('navTriage'), icon: Hospital, badge: t('navBadgePriority') },
       { id: 'patients', label: t('navDoctorRecords'), icon: Users },
       { id: 'prescriptions', label: t('navPrescriptions'), icon: Pill }
     ],
     patient: [
       { id: 'overview', label: t('navHealthOverview'), icon: Home },
       { id: 'medicines', label: t('navDailyMeds'), icon: Pill },
-      { id: 'chatbot', label: t('navAssistant'), icon: Bot, badge: 'Guide' },
+      { id: 'chatbot', label: t('navAssistant'), icon: Bot, badge: t('navBadgeGuide') },
       { id: 'ocr', label: t('navPrescriptionScanner'), icon: Camera },
       { id: 'family', label: t('navFamily'), icon: Users },
       { id: 'appointments', label: t('navAppointments'), icon: Hospital }
@@ -167,11 +167,11 @@ export default function AppShell({
     ],
     admin: [
       { id: 'overview', label: t('navSystemOverview'), icon: Activity },
-      { id: 'test_lab', label: t('navTestLab'), icon: FlaskConical, badge: 'CDSS' },
+      { id: 'test_lab', label: t('navTestLab'), icon: FlaskConical, badge: t('navBadgeCdss') },
       { id: 'users', label: t('navUsers'), icon: Users },
       { id: 'hospitals', label: t('navHospitals'), icon: Hospital },
       { id: 'ml_config', label: t('navClinicalCutoffs'), icon: BrainCircuit },
-      { id: 'fhir', label: t('navFHIR'), icon: Database, badge: 'LOINC' },
+      { id: 'fhir', label: t('navFHIR'), icon: Database, badge: t('navBadgeLoinc') },
       { id: 'audit', label: t('navAuditLogs'), icon: ShieldCheck }
     ]
   };
@@ -180,7 +180,7 @@ export default function AppShell({
   const currentRoleMeta = roleMeta[userRole] || roleMeta.chw;
 
   const handleResetDemo = async () => {
-    if (window.confirm('Reset all demo data in the local demo database?')) {
+    if (window.confirm(t('resetDemoConfirm'))) {
       await resetDemoData();
       window.location.reload();
     }
@@ -188,7 +188,7 @@ export default function AppShell({
 
   return (
     <div className="authenticated-app-shell">
-      <a className="skip-link" href="#main-content">Skip to main content</a>
+      <a className="skip-link" href="#main-content">{t('skipToMain')}</a>
       {currentUser?.source === 'local_demo' && (
         <div 
           className="demo-mode-persistent-banner"
@@ -219,9 +219,9 @@ export default function AppShell({
               fontFamily: 'monospace',
               letterSpacing: '0.05em'
             }}>
-              DEMO MODE
+              {t('demoModeTag')}
             </span>
-            <span>DEMO MODE: sample data only — stored in separate local database, never synced to cloud.</span>
+            <span>{t('demoModeBanner')}</span>
           </div>
           <button
             type="button"
@@ -237,7 +237,7 @@ export default function AppShell({
               cursor: 'pointer'
             }}
           >
-            Reset demo data
+            {t('resetDemoData')}
           </button>
         </div>
       )}
@@ -247,7 +247,7 @@ export default function AppShell({
           className="shell-mobile-menu-btn"
           type="button"
           onClick={() => setShowMobileNav((open) => !open)}
-          aria-label={showMobileNav ? 'Close navigation menu' : 'Open navigation menu'}
+          aria-label={showMobileNav ? t('closeMenu') : t('openMenu')}
           aria-expanded={showMobileNav}
           aria-controls="primary-sidebar"
         >
@@ -259,7 +259,7 @@ export default function AppShell({
             <Heart size={18} />
           </div>
           <div>
-            <span className="shell-brand-name">CHW Healthcare Toolkit</span>
+            <span className="shell-brand-name">{t('appTitle')}</span>
             <span className="shell-brand-sub">{currentRoleMeta.title}</span>
           </div>
         </div>
@@ -270,7 +270,7 @@ export default function AppShell({
             <Search size={14} className="text-slate-400" />
             <input 
               type="text" 
-              placeholder="Search patient name, ID (e.g. P7204), or village..."
+              placeholder={t('searchPlaceholder')}
               value={globalSearch}
               onChange={(e) => setGlobalSearch(e.target.value)}
               className="shell-search-input text-xs"
@@ -280,7 +280,7 @@ export default function AppShell({
                 type="button"
                 onClick={() => setGlobalSearch('')}
                 className="shell-search-clear"
-                aria-label="Clear search"
+                aria-label={t('clearAll')}
               >
                 ✕
               </button>
@@ -326,7 +326,7 @@ export default function AppShell({
               title={syncState.lastError || t('cloudUnavailable')}
             >
               <AlertCircle size={14} />
-              <span>Sync Issue ({syncState.pendingCount})</span>
+              <span>{t('syncIssue')} ({syncState.pendingCount})</span>
             </button>
           ) : !isSupabaseConfigured ? (
             <button 
@@ -342,10 +342,10 @@ export default function AppShell({
               type="button"
               className="shell-connectivity-badge online"
               onClick={toggleOffline}
-              title={syncState.lastSyncedAt ? `${t('cloudConnected')}. Last synced: ${new Date(syncState.lastSyncedAt).toLocaleTimeString()}` : t('cloudConnected')}
+              title={t('cloudConnected')}
             >
               <Wifi size={14} />
-              <span>{syncState.pendingCount > 0 ? `${syncState.pendingCount} Pending` : t('cloudConnected')}</span>
+              <span>{syncState.pendingCount > 0 ? `${syncState.pendingCount} ${t('pendingLabel')}` : t('cloudConnected')}</span>
             </button>
           )}
 
@@ -355,10 +355,10 @@ export default function AppShell({
               type="button"
               className="badge badge-risk-critical text-2xs cursor-pointer flex items-center gap-1 py-1 px-2"
               onClick={() => setActiveNav('offline')}
-              title={`${syncState.conflictsCount} sync conflict(s) require manual resolution in the Sync Hub`}
+              title={t('conflictsLabel')}
             >
               <AlertCircle size={12} />
-              <span>Conflicts ({syncState.conflictsCount})</span>
+              <span>{t('conflictsLabel')} ({syncState.conflictsCount})</span>
             </button>
           )}
 
@@ -369,7 +369,7 @@ export default function AppShell({
               className="shell-sync-btn"
               onClick={handleManualSync}
               disabled={syncState.status === 'syncing'}
-              title={`${syncState.pendingCount || offlineQueueCount} record(s) queued for sync.`}
+              title={t('syncNow')}
             >
               <RefreshCw size={12} className={syncState.status === 'syncing' ? 'animate-spin' : ''} />
               <span>{t('syncNow')} ({syncState.pendingCount || offlineQueueCount})</span>
@@ -382,10 +382,10 @@ export default function AppShell({
               type="button"
               className="btn btn-secondary text-xs py-1 px-2.5 flex items-center gap-1.5"
               onClick={handleInstallClick}
-              title="Install CHW Toolkit as an Offline Android PWA App"
+              title={t('installAppTitle')}
             >
               <Download size={13} className="text-sky-600" />
-              <span>Install App</span>
+              <span>{t('installApp')}</span>
             </button>
           )}
 
@@ -397,8 +397,8 @@ export default function AppShell({
             type="button"
             className="shell-icon-btn"
             onClick={onOpenNotifications}
-            title="Clinical Alerts & Notifications"
-            aria-label={`Open notifications${unreadNotifications ? `, ${unreadNotifications} unread` : ''}`}
+            title={t('alertsTooltip')}
+            aria-label={t('alertsTooltip')}
           >
             <Bell size={16} />
             {unreadNotifications > 0 && (
@@ -411,8 +411,8 @@ export default function AppShell({
             type="button"
             className="shell-icon-btn"
             onClick={toggleTheme}
-            title="Toggle Light/Dark Theme"
-            aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+            title={t('toggleThemeTooltip')}
+            aria-label={t('toggleThemeTooltip')}
           >
             {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
           </button>
@@ -423,13 +423,13 @@ export default function AppShell({
               {currentUser?.name ? currentUser.name.charAt(0) : 'U'}
             </div>
             <div className="shell-user-text">
-              <span className="shell-user-name">{currentUser?.name || 'Staff User'}</span>
+              <span className="shell-user-name">{currentUser?.name || t('staffUser')}</span>
               <span className="shell-user-role">{currentRoleMeta.badge}</span>
             </div>
             <button 
               className="btn btn-danger-outline text-xs py-1 px-2.5"
               onClick={onLogout}
-              title="Sign Out of Session"
+              title={t('signOut')}
             >
               <LogOut size={13} />
               <span>{t('signOut')}</span>
@@ -437,7 +437,7 @@ export default function AppShell({
           </div>
         </div>
         <details className="shell-mobile-actions">
-          <summary className="shell-mobile-actions-trigger" aria-label="More actions">
+          <summary className="shell-mobile-actions-trigger" aria-label={t('moreActions')}>
             <MoreHorizontal size={20} aria-hidden="true" />
           </summary>
           <div className="shell-mobile-actions-menu">
@@ -446,7 +446,7 @@ export default function AppShell({
               type="button"
               className="shell-icon-btn"
               onClick={onOpenNotifications}
-              aria-label={`Open notifications${unreadNotifications ? `, ${unreadNotifications} unread` : ''}`}
+              aria-label={t('alertsTooltip')}
             >
               <Bell size={16} />
               {unreadNotifications > 0 && <span className="shell-notif-dot">{unreadNotifications}</span>}
@@ -455,7 +455,7 @@ export default function AppShell({
               type="button"
               className="shell-icon-btn"
               onClick={toggleTheme}
-              aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+              aria-label={t('toggleThemeTooltip')}
             >
               {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
             </button>
@@ -471,25 +471,25 @@ export default function AppShell({
             type="button"
             className="shell-sidebar-backdrop"
             onClick={() => setShowMobileNav(false)}
-            aria-label="Close navigation menu"
+            aria-label={t('closeMenu')}
           />
         )}
         <aside id="primary-sidebar" className={`shell-sidebar ${showMobileNav ? 'is-open' : ''}`}>
           <div className="sidebar-role-header">
-            <span className="metric-label text-2xs block mb-1">Active Workspace</span>
+            <span className="metric-label text-2xs block mb-1">{t('activeWorkspace')}</span>
             <div className="p-2.5 rounded-lg bg-sky-50 border border-sky-200 flex items-center gap-2.5">
               <currentRoleMeta.icon size={18} className="text-sky-700" />
               <div>
                 <strong className="text-xs text-slate-900 block font-bold leading-tight">
-                  {currentRoleMeta.title.split(' ')[0]} {currentRoleMeta.title.split(' ')[1] || ''}
+                  {currentRoleMeta.title}
                 </strong>
-                <span className="text-3xs text-sky-700 font-semibold">Verified Session</span>
+                <span className="text-3xs text-sky-700 font-semibold">{t('verifiedSession')}</span>
               </div>
             </div>
           </div>
 
           <nav className="sidebar-nav">
-            <span className="metric-label text-2xs block px-2 mb-1">Navigation</span>
+            <span className="metric-label text-2xs block px-2 mb-1">{t('navigationLabel')}</span>
             {currentNavItems.map(item => {
               const Icon = item.icon;
               const isActive = activeNav === item.id;
@@ -515,24 +515,24 @@ export default function AppShell({
             })}
           </nav>
 
-          {/* Dedicated User Profile & Sign Out Footer (Guarantees Sign Out is accessible on Mobile < 900px) */}
-          <div className="p-3 mt-auto border-t border-slate-200 bg-slate-50/60">
-            <div className="flex items-center gap-2.5 mb-2.5">
-              <div className="shell-avatar" style={{ width: 32, height: 32, fontSize: '0.8rem' }}>
+          {/* Dedicated Roomy User Profile & Sign Out Footer */}
+          <div className="mt-auto pt-3 border-t border-slate-200 space-y-2.5">
+            <div className="shell-sidebar-user">
+              <div className="shell-avatar" style={{ width: 44, height: 44, minWidth: 44, flexBasis: 44, fontSize: '1rem' }}>
                 {currentUser?.name ? currentUser.name.charAt(0) : 'U'}
               </div>
-              <div className="flex-1 min-w-0">
-                <strong className="text-xs text-slate-900 block truncate">{currentUser?.name || 'Staff User'}</strong>
-                <span className="text-3xs text-slate-500 font-mono block truncate">{currentUser?.email || ''}</span>
+              <div className="shell-sidebar-user-meta">
+                <strong className="shell-sidebar-user-name block">{currentUser?.name || t('staffUser')}</strong>
+                <span className="shell-sidebar-user-email block">{currentUser?.email || ''}</span>
               </div>
             </div>
             <button 
               type="button"
-              className="btn btn-danger-outline text-xs w-full py-2 flex items-center justify-center gap-1.5"
+              className="btn btn-danger-outline text-xs w-full flex items-center justify-center gap-2"
               onClick={onLogout}
-              title="Sign Out of Session"
+              title={t('signOut')}
             >
-              <LogOut size={14} />
+              <LogOut size={15} />
               <span>{t('signOut')}</span>
             </button>
           </div>

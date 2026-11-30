@@ -2,38 +2,40 @@ import { useState } from 'react';
 import { X, Pill, Plus, CheckCircle2, AlertTriangle, RefreshCw } from 'lucide-react';
 import { SYSTEM_MEDICINES } from '../../data/initialData';
 import { useToast } from '../shared/ToastContainer';
+import { useLanguage } from '../shared/LanguageContext';
 
-function getRoutineVisuals(frequency) {
+function getRoutineVisuals(frequency, t) {
   const lower = (frequency || '').toLowerCase();
   if (lower.includes('thrice')) {
     return {
       icons: '☀️ ⛅ 🌙',
-      timing: 'Morning + Midday + Night',
+      timing: t('medTimingThrice'),
       pills: '3 💊💊💊'
     };
   }
   if (lower.includes('twice')) {
     return {
       icons: '☀️ 🌙',
-      timing: 'Morning & Night',
+      timing: t('medTimingTwice'),
       pills: '2 💊💊'
     };
   }
   if (lower.includes('night')) {
     return {
       icons: '🌙',
-      timing: 'Night (Moon)',
+      timing: t('medTimingNight'),
       pills: '1 💊'
     };
   }
   return {
     icons: '☀️',
-    timing: 'Morning (Sun)',
+    timing: t('medTimingMorning'),
     pills: '1 💊'
   };
 }
 
 export default function MedicationTrackerModal({ patient, onClose, onUpdatePatientMedicines }) {
+  const { t } = useLanguage();
   const { toastSuccess, toastWarning, toastError } = useToast();
   const [showAddForm, setShowAddForm] = useState(false);
   const [medName, setMedName] = useState(SYSTEM_MEDICINES[0].name);
@@ -75,10 +77,10 @@ export default function MedicationTrackerModal({ patient, onClose, onUpdatePatie
     setIsSaving(true);
     try {
       await onUpdatePatientMedicines(patient.id, nextMeds);
-      toastSuccess(`Prescribed ${medName} (${dosage}) for ${patient.name}`);
+      toastSuccess(t('medPrescribedToast').replace('{med}', medName).replace('{dosage}', dosage).replace('{name}', patient.name));
       setShowAddForm(false);
     } catch (error) {
-      toastError(error.message || 'Unable to save the medication order.');
+      toastError(error.message || t('medSaveError'));
     } finally {
       setIsSaving(false);
     }
@@ -98,12 +100,12 @@ export default function MedicationTrackerModal({ patient, onClose, onUpdatePatie
     try {
       await onUpdatePatientMedicines(patient.id, updated);
       if (isMissed) {
-        toastWarning('Missed dose reported for patient medication.');
+        toastWarning(t('medMissedToast'));
       } else {
-        toastSuccess('Daily dose recorded as taken.');
+        toastSuccess(t('medTakenToast'));
       }
     } catch (error) {
-      toastError(error.message || 'Unable to update medication adherence.');
+      toastError(error.message || t('medUpdateError'));
     } finally {
       setIsSaving(false);
     }
@@ -128,9 +130,9 @@ export default function MedicationTrackerModal({ patient, onClose, onUpdatePatie
     setIsSaving(true);
     try {
       await onUpdatePatientMedicines(patient.id, updated);
-      toastSuccess('90-day prescription refill authorized.');
+      toastSuccess(t('medRefillToast'));
     } catch (error) {
-      toastError(error.message || 'Unable to authorize the refill.');
+      toastError(error.message || t('medRefillError'));
     } finally {
       setIsSaving(false);
     }
@@ -149,34 +151,35 @@ export default function MedicationTrackerModal({ patient, onClose, onUpdatePatie
               <Pill size={20} />
             </div>
             <div>
-              <h2 className="text-base font-bold text-slate-900">Medication Module & Compliance Tracker</h2>
-              <p className="text-2xs text-slate-500">Prescriptions & Reminders for {patient.name} ({patient.id})</p>
+              <h2 className="text-base font-bold text-slate-900">{t('medTitle')}</h2>
+              <p className="text-2xs text-slate-500">{t('medSubtitle').replace('{name}', patient.name).replace('{id}', patient.id)}</p>
             </div>
           </div>
-          <button className="btn-icon-xs" onClick={onClose} aria-label="Close medication tracker"><X size={16} /></button>
+          <button type="button" className="btn-icon-xs" onClick={onClose} aria-label={t('medCloseAria')}><X size={16} /></button>
         </div>
 
         {/* Modal Body */}
         <div className="p-6 overflow-y-auto space-y-4 flex-1">
           <div className="flex justify-between items-center">
-            <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Active Prescriptions</h4>
+            <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">{t('medActiveListTitle')}</h4>
             <button 
+              type="button"
               className="btn btn-primary text-xs flex items-center gap-1.5"
               onClick={() => setShowAddForm(!showAddForm)}
               disabled={isSaving}
             >
-              <Plus size={14} /> Prescribe Medicine
+              <Plus size={14} /> {t('medPrescribeBtn')}
             </button>
           </div>
 
           {/* Prescribe Form */}
           {showAddForm && (
             <form onSubmit={handleAddMedicine} className="p-4 rounded-xl border border-amber-300 bg-amber-50/50 space-y-3">
-              <h4 className="text-xs font-bold text-amber-900">Prescribe New Medication</h4>
+              <h4 className="text-xs font-bold text-amber-900">{t('medNewRxTitle')}</h4>
               
               <div className="grid-2-col gap-3">
                 <div className="form-group">
-                  <label className="form-label">Select Medicine</label>
+                  <label className="form-label">{t('medSelectLabel')}</label>
                   <select value={medName} onChange={handleSelectMedPreset} className="form-input text-xs">
                     {SYSTEM_MEDICINES.map(m => (
                       <option key={m.name} value={m.name}>{m.name} ({m.category})</option>
@@ -184,31 +187,31 @@ export default function MedicationTrackerModal({ patient, onClose, onUpdatePatie
                   </select>
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Dosage</label>
+                  <label className="form-label">{t('medDosageLabel')}</label>
                   <input type="text" value={dosage} onChange={(e) => setDosage(e.target.value)} className="form-input text-xs" required />
                 </div>
               </div>
 
               <div className="grid-2-col gap-3">
                 <div className="form-group">
-                  <label className="form-label">Frequency Routine</label>
+                  <label className="form-label">{t('medFreqLabel')}</label>
                   <select value={frequency} onChange={(e) => setFrequency(e.target.value)} className="form-input text-xs">
-                    <option value="Once Daily (Morning)">Once Daily (Morning)</option>
-                    <option value="Once Daily (Night)">Once Daily (Night)</option>
-                    <option value="Twice Daily (Morning/Night)">Twice Daily (Morning/Night)</option>
-                    <option value="Thrice Daily">Thrice Daily</option>
+                    <option value="Once Daily (Morning)">{t('medFreqOnceMorning')}</option>
+                    <option value="Once Daily (Night)">{t('medFreqOnceNight')}</option>
+                    <option value="Twice Daily (Morning/Night)">{t('medFreqTwice')}</option>
+                    <option value="Thrice Daily">{t('medFreqThrice')}</option>
                   </select>
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Duration (Days)</label>
+                  <label className="form-label">{t('medDurationLabel')}</label>
                   <input type="number" value={durationDays} onChange={(e) => setDurationDays(e.target.value)} className="form-input text-xs" min={7} max={365} />
                 </div>
               </div>
 
               <div className="flex justify-end gap-2 pt-2">
-                <button type="button" className="btn btn-secondary text-xs" onClick={() => setShowAddForm(false)}>Cancel</button>
+                <button type="button" className="btn btn-secondary text-xs" onClick={() => setShowAddForm(false)}>{t('cancelBtn')}</button>
                 <button type="submit" className="btn btn-primary text-xs font-bold" disabled={isSaving}>
-                  {isSaving ? 'Saving...' : 'Save Prescription'}
+                  {isSaving ? t('savingBtn') : t('medSaveRxBtn')}
                 </button>
               </div>
             </form>
@@ -218,7 +221,7 @@ export default function MedicationTrackerModal({ patient, onClose, onUpdatePatie
           <div className="space-y-3">
             {patient.medicines && patient.medicines.length > 0 ? (
               patient.medicines.map((m) => {
-                const visuals = getRoutineVisuals(m.frequency);
+                const visuals = getRoutineVisuals(m.frequency, t);
                 return (
                   <div key={m.id || m.name} className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-3">
                     <div className="flex justify-between items-start flex-wrap gap-2">
@@ -230,51 +233,54 @@ export default function MedicationTrackerModal({ patient, onClose, onUpdatePatie
                             {visuals.icons} {visuals.pills}
                           </span>
                         </div>
-                        <p className="text-xs text-slate-500 mt-1 flex items-center gap-2">
-                          <span>Routine: <strong>{m.frequency}</strong></span>
+                        <p className="text-xs text-slate-500 mt-1 flex items-center gap-2 flex-wrap">
+                          <span>{t('medRoutineLabel')}: <strong>{m.frequency}</strong></span>
                           <span>•</span>
-                          <span>Timing: <strong className="text-sky-700">{visuals.timing}</strong></span>
+                          <span>{t('medTimingLabel')}: <strong className="text-sky-700">{visuals.timing}</strong></span>
                           <span>•</span>
-                          <span>Valid: {m.endDate || 'Ongoing'}</span>
+                          <span>{t('medValidLabel')}: {m.endDate || t('medOngoing')}</span>
                         </p>
                       </div>
 
                       {m.missedDoses > 0 ? (
                         <span className="badge badge-risk-critical text-2xs flex items-center gap-1">
-                          <AlertTriangle size={12} /> {m.missedDoses} Missed Alert!
+                          <AlertTriangle size={12} /> {t('medMissedAlert').replace('{count}', m.missedDoses)}
                         </span>
                       ) : (
                         <span className="badge badge-risk-low text-2xs flex items-center gap-1">
-                          <CheckCircle2 size={12} /> Compliant
+                          <CheckCircle2 size={12} /> {t('medCompliant')}
                         </span>
                       )}
                     </div>
 
                   {/* Actions Row */}
                   <div className="flex justify-between items-center pt-2 border-t border-slate-200 flex-wrap gap-2">
-                    <span className="text-2xs text-slate-500">Record Field Compliance:</span>
-                    <div className="flex gap-2">
+                    <span className="text-2xs text-slate-500">{t('medRecordCompliance')}:</span>
+                    <div className="flex gap-2 flex-wrap">
                       <button 
-                        className="btn btn-secondary text-2xs flex items-center gap-1"
+                        type="button"
+                        className="btn btn-secondary text-xs flex items-center gap-1"
                         onClick={() => handleLogDose(m.id, false)}
                         disabled={isSaving}
                       >
-                        <CheckCircle2 size={12} className="text-emerald-600" /> Log Dose Taken
+                        <CheckCircle2 size={14} className="text-emerald-600" /> {t('medLogTakenBtn')}
                       </button>
                       <button 
-                        className="btn btn-danger-outline text-2xs flex items-center gap-1"
+                        type="button"
+                        className="btn btn-danger-outline text-xs flex items-center gap-1"
                         onClick={() => handleLogDose(m.id, true)}
                         disabled={isSaving}
                       >
-                        <AlertTriangle size={12} /> Report Missed
+                        <AlertTriangle size={14} /> {t('medReportMissedBtn')}
                       </button>
                       <button 
-                        className="btn btn-secondary text-2xs flex items-center gap-1"
+                        type="button"
+                        className="btn btn-secondary text-xs flex items-center gap-1"
                         onClick={() => handleRefillMedicine(m.id)}
-                        title="Authorize 90-day Refill"
+                        title={t('medRefillTitle')}
                         disabled={isSaving}
                       >
-                        <RefreshCw size={12} className="text-sky-600" /> Refill
+                        <RefreshCw size={14} className="text-sky-600" /> {t('medRefillBtn')}
                       </button>
                     </div>
                   </div>
@@ -284,8 +290,8 @@ export default function MedicationTrackerModal({ patient, onClose, onUpdatePatie
             ) : (
               <div className="py-8 text-center text-slate-400">
                 <Pill size={32} className="mx-auto mb-2 text-slate-300" />
-                <p className="text-xs font-semibold text-slate-600">No active medicines prescribed</p>
-                <p className="text-2xs text-slate-400 mt-0.5">Click "Prescribe Medicine" above to record a new prescription.</p>
+                <p className="text-xs font-semibold text-slate-600">{t('medEmptyTitle')}</p>
+                <p className="text-2xs text-slate-400 mt-0.5">{t('medEmptySub')}</p>
               </div>
             )}
           </div>
@@ -293,7 +299,7 @@ export default function MedicationTrackerModal({ patient, onClose, onUpdatePatie
 
         {/* Modal Footer */}
         <div className="px-6 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
-          <button className="btn btn-secondary text-xs" onClick={onClose}>Close</button>
+          <button type="button" className="btn btn-secondary text-xs" onClick={onClose}>{t('closeBtn')}</button>
         </div>
       </div>
     </div>

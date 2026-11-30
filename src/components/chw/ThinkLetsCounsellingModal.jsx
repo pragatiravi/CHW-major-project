@@ -1,14 +1,14 @@
 import { useState, useEffect } from 'react';
-import { 
-  X, 
-  BookOpen, 
-  Volume2, 
-  VolumeX, 
-  CheckSquare, 
-  Square, 
-  MessageSquare, 
-  CheckCircle2, 
-  ChevronRight, 
+import {
+  X,
+  BookOpen,
+  Volume2,
+  VolumeX,
+  CheckSquare,
+  Square,
+  MessageSquare,
+  CheckCircle2,
+  ChevronRight,
   ChevronLeft,
   Languages
 } from 'lucide-react';
@@ -18,7 +18,7 @@ import { useLanguage } from '../shared/LanguageContext';
 import { useToast } from '../shared/ToastContainer';
 
 export default function ThinkLetsCounsellingModal({ patient, onClose, onSaveCounsellingSession }) {
-  const { language: currentAppLang, languages } = useLanguage();
+  const { t, language: currentAppLang, languages } = useLanguage();
   const { toastSuccess, toastWarning } = useToast();
 
   const [activeLang, setActiveLang] = useState(currentAppLang || 'en');
@@ -43,7 +43,7 @@ export default function ThinkLetsCounsellingModal({ patient, onClose, onSaveCoun
   const activeStep = currentScript.steps[activeStepIndex] || currentScript.steps[0];
 
   const handleStepToggle = (stepId) => {
-    setCompletedStepIds(prev => 
+    setCompletedStepIds(prev =>
       prev.includes(stepId) ? prev.filter(id => id !== stepId) : [...prev, stepId]
     );
   };
@@ -62,7 +62,7 @@ export default function ThinkLetsCounsellingModal({ patient, onClose, onSaveCoun
       rate: speechRate,
       onVoiceUnavailable: (lang) => {
         const langNames = { kn: 'Kannada (ಕನ್ನಡ)', mr: 'Marathi (मराठी)', hi: 'Hindi (हिन्दी)' };
-        toastWarning(`Notice: No native ${langNames[lang] || lang} TTS voice installed on this device. Install regional speech in system settings for best audio.`);
+        toastWarning(t('counsellingNoTtsToast').replace('{lang}', langNames[lang] || lang));
       },
       onEnd: () => {
         setIsPlayingAudio(false);
@@ -82,10 +82,10 @@ export default function ThinkLetsCounsellingModal({ patient, onClose, onSaveCoun
       date: new Date().toLocaleDateString(),
       completedStepsCount: completedStepIds.length,
       totalSteps: currentScript.steps.length,
-      notes: sessionNotes || 'ThinkLets counselling protocol completed successfully.'
+      notes: sessionNotes || t('counsellingDefaultNotes')
     };
     onSaveCounsellingSession(patient.id, sessionRecord);
-    toastSuccess(`Counselling session for ${patient.name} recorded!`);
+    toastSuccess(t('counsellingRecordedToast').replace('{name}', patient.name));
     onClose();
   };
 
@@ -99,8 +99,8 @@ export default function ThinkLetsCounsellingModal({ patient, onClose, onSaveCoun
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div 
-        className="card-box w-full max-w-4xl max-h-[90vh] bg-white rounded-2xl shadow-2xl p-0 flex flex-col overflow-hidden" 
+      <div
+        className="card-box w-full max-w-4xl max-h-[90vh] bg-white rounded-2xl shadow-2xl p-0 flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
@@ -110,8 +110,8 @@ export default function ThinkLetsCounsellingModal({ patient, onClose, onSaveCoun
               <BookOpen size={20} />
             </div>
             <div>
-              <h2 className="text-base font-bold text-slate-900">ThinkLets Multilingual Counselling Module</h2>
-              <p className="text-2xs text-slate-500">Audio-enabled patient guidance protocols for {patient.name} ({patient.id})</p>
+              <h2 className="text-base font-bold text-slate-900">{t('counsellingTitle')}</h2>
+              <p className="text-2xs text-slate-500">{t('counsellingSubtitle').replace('{name}', patient.name).replace('{id}', patient.id)}</p>
             </div>
           </div>
 
@@ -119,15 +119,16 @@ export default function ThinkLetsCounsellingModal({ patient, onClose, onSaveCoun
             {/* Language Switcher */}
             <div className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2 py-1 text-2xs">
               <Languages size={13} className="text-sky-600" />
-              <select 
-                value={activeLang} 
+              <select
+                value={activeLang}
                 onChange={(e) => {
                   stopSpeech();
                   setIsPlayingAudio(false);
                   setActiveLang(e.target.value);
                 }}
                 className="bg-transparent font-semibold text-slate-800 outline-none cursor-pointer"
-                title="Select Patient Voice/Script Language"
+                title={t('counsellingLangTitle')}
+                aria-label={t('counsellingLangTitle')}
               >
                 {languages.map(l => (
                   <option key={l.code} value={l.code}>{l.native} ({l.label})</option>
@@ -135,7 +136,7 @@ export default function ThinkLetsCounsellingModal({ patient, onClose, onSaveCoun
               </select>
             </div>
 
-            <button className="btn-icon-xs" onClick={onClose} aria-label="Close counselling session"><X size={16} /></button>
+            <button type="button" className="btn-icon-xs" onClick={onClose} aria-label={t('counsellingCloseAria')}><X size={16} /></button>
           </div>
         </div>
 
@@ -143,15 +144,15 @@ export default function ThinkLetsCounsellingModal({ patient, onClose, onSaveCoun
         <div className="grid-3-7-col gap-0 flex-1 overflow-hidden">
           {/* Protocol Category Selector */}
           <div className="p-4 border-r border-slate-200 bg-slate-50 overflow-y-auto space-y-2">
-            <span className="metric-label text-3xs text-slate-400 block mb-2">Protocol Category</span>
+            <span className="metric-label text-3xs text-slate-400 block mb-2">{t('counsellingCategoryLabel')}</span>
             {localizedScripts.map((script) => (
               <button
+                type="button"
                 key={script.id}
-                className={`w-full p-3 rounded-xl border text-left transition-all flex items-center gap-2.5 ${
-                  selectedScriptId === script.id 
-                    ? 'border-emerald-500 bg-emerald-50 text-emerald-950 shadow-xs' 
-                    : 'border-slate-200 bg-white hover:bg-slate-100 text-slate-700'
-                }`}
+                className={`w-full p-3 rounded-xl border text-left transition-all flex items-center gap-2.5 ${selectedScriptId === script.id
+                  ? 'border-emerald-500 bg-emerald-50 text-emerald-950 shadow-xs'
+                  : 'border-slate-200 bg-white hover:bg-slate-100 text-slate-700'
+                  }`}
                 onClick={() => {
                   stopSpeech();
                   setIsPlayingAudio(false);
@@ -163,7 +164,7 @@ export default function ThinkLetsCounsellingModal({ patient, onClose, onSaveCoun
                 <span className="text-lg" aria-hidden="true">{script.icon || '📖'}</span>
                 <div>
                   <strong className="text-xs block leading-tight">{script.category}</strong>
-                  <span className="text-3xs text-slate-500">{script.steps.length} Steps</span>
+                  <span className="text-3xs text-slate-500">{t('counsellingStepsCount').replace('{count}', script.steps.length)}</span>
                 </div>
               </button>
             ))}
@@ -181,31 +182,34 @@ export default function ThinkLetsCounsellingModal({ patient, onClose, onSaveCoun
 
                 {/* Audio Read Controls */}
                 <div className="flex items-center gap-2">
-                  <select 
-                    value={speechRate} 
+                  <select
+                    value={speechRate}
                     onChange={(e) => setSpeechRate(parseFloat(e.target.value))}
-                    className="form-input text-2xs py-1 px-2 w-28"
-                    title="Audio playback speed"
+                    className="form-input text-2xs w-28"
+                    title={t('counsellingSpeedTitle')}
+                    aria-label={t('counsellingSpeedTitle')}
                   >
-                    <option value={0.8}>0.8x Slow</option>
-                    <option value={0.95}>1.0x Normal</option>
-                    <option value={1.2}>1.2x Fast</option>
+                    <option value={0.8}>{t('counsellingSpeedSlow')}</option>
+                    <option value={0.95}>{t('counsellingSpeedNormal')}</option>
+                    <option value={1.2}>{t('counsellingSpeedFast')}</option>
                   </select>
 
                   {isPlayingAudio ? (
-                    <button 
-                      className="btn btn-danger-outline text-xs flex items-center gap-1.5 py-1 px-3"
+                    <button
+                      type="button"
+                      className="btn btn-danger-outline text-xs flex items-center gap-1.5"
                       onClick={handleStopAudio}
                     >
-                      <VolumeX size={14} className="animate-pulse" /> Stop Audio
+                      <VolumeX size={14} className="animate-pulse" /> {t('counsellingStopAudioBtn')}
                     </button>
                   ) : (
-                    <button 
-                      className="btn btn-primary text-xs flex items-center gap-1.5 py-1 px-3 font-bold"
+                    <button
+                      type="button"
+                      className="btn btn-primary text-xs flex items-center gap-1.5 font-bold"
                       onClick={() => handlePlayAudio(formattedActiveScript)}
-                      title={`Play audio in ${activeLang.toUpperCase()}`}
+                      title={`${t('counsellingPlayTitle')} (${activeLang.toUpperCase()})`}
                     >
-                      <Volume2 size={14} /> Read Aloud ({activeLang.toUpperCase()})
+                      <Volume2 size={14} /> {t('counsellingReadAloudBtn')} ({activeLang.toUpperCase()})
                     </button>
                   )}
                 </div>
@@ -215,35 +219,36 @@ export default function ThinkLetsCounsellingModal({ patient, onClose, onSaveCoun
               <div className="flex gap-2 border-b border-slate-100 pb-2 overflow-x-auto">
                 {currentScript.steps.map((step, idx) => (
                   <button
+                    type="button"
                     key={step.id}
-                    className={`btn text-xs py-1 px-3 whitespace-nowrap ${
-                      activeStepIndex === idx 
-                        ? 'btn-primary font-bold' 
-                        : (completedStepIds.includes(step.id) ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'btn-secondary text-slate-500')
-                    }`}
+                    className={`btn text-xs whitespace-nowrap ${activeStepIndex === idx
+                      ? 'btn-primary font-bold'
+                      : (completedStepIds.includes(step.id) ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'btn-secondary text-slate-500')
+                      }`}
                     onClick={() => {
                       stopSpeech();
                       setIsPlayingAudio(false);
                       setActiveStepIndex(idx);
                     }}
                   >
-                    Step {idx + 1} {completedStepIds.includes(step.id) && '✓'}
+                    {t('counsellingStepLabel').replace('{n}', idx + 1)} {completedStepIds.includes(step.id) && '✓'}
                   </button>
                 ))}
               </div>
 
               {/* Active Step Content */}
               <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-3">
-                <div className="flex justify-between items-center">
+                <div className="flex justify-between items-center flex-wrap gap-2">
                   <strong className="text-sm text-slate-900">
-                    Step {activeStepIndex + 1}: {activeStep.title}
+                    {t('counsellingStepLabel').replace('{n}', activeStepIndex + 1)}: {activeStep.title}
                   </strong>
-                  <button 
+                  <button
+                    type="button"
                     className="btn btn-secondary text-xs flex items-center gap-1.5"
                     onClick={() => handleStepToggle(activeStep.id)}
                   >
                     {isStepDone ? <CheckSquare size={16} className="text-emerald-600" /> : <Square size={16} className="text-slate-400" />}
-                    <span>{isStepDone ? 'Completed' : 'Mark Step Done'}</span>
+                    <span>{isStepDone ? t('counsellingStepDone') : t('counsellingMarkDone')}</span>
                   </button>
                 </div>
 
@@ -252,17 +257,17 @@ export default function ThinkLetsCounsellingModal({ patient, onClose, onSaveCoun
                 </div>
 
                 <div className="p-3 bg-amber-50 rounded-lg border border-amber-200 text-xs text-amber-900">
-                  💡 <strong>Action Item:</strong> {activeStep.actionItem}
+                  💡 <strong>{t('counsellingActionItemLabel')}:</strong> {activeStep.actionItem}
                 </div>
               </div>
 
               {/* Notes */}
               <div className="form-group">
                 <label className="form-label text-2xs flex items-center gap-1">
-                  <MessageSquare size={12} /> Patient Feedback / Commitment Notes
+                  <MessageSquare size={12} /> {t('counsellingNotesLabel')}
                 </label>
-                <textarea 
-                  placeholder="Enter patient dietary commitment, challenges, or follow-up notes..."
+                <textarea
+                  placeholder={t('counsellingNotesPlaceholder')}
                   value={sessionNotes}
                   onChange={(e) => setSessionNotes(e.target.value)}
                   className="form-input text-xs"
@@ -273,7 +278,8 @@ export default function ThinkLetsCounsellingModal({ patient, onClose, onSaveCoun
 
             {/* Step Navigation Controls */}
             <div className="flex justify-between items-center pt-3 border-t border-slate-200">
-              <button 
+              <button
+                type="button"
                 className="btn btn-secondary text-xs"
                 disabled={activeStepIndex === 0}
                 onClick={() => {
@@ -282,12 +288,13 @@ export default function ThinkLetsCounsellingModal({ patient, onClose, onSaveCoun
                   setActiveStepIndex(Math.max(0, activeStepIndex - 1));
                 }}
               >
-                <ChevronLeft size={14} /> Previous Step
+                <ChevronLeft size={14} /> {t('counsellingPrevStepBtn')}
               </button>
 
               <div className="flex gap-2">
                 {activeStepIndex < currentScript.steps.length - 1 ? (
-                  <button 
+                  <button
+                    type="button"
                     className="btn btn-primary text-xs"
                     onClick={() => {
                       stopSpeech();
@@ -295,14 +302,15 @@ export default function ThinkLetsCounsellingModal({ patient, onClose, onSaveCoun
                       setActiveStepIndex(activeStepIndex + 1);
                     }}
                   >
-                    Next Step <ChevronRight size={14} />
+                    {t('counsellingNextStepBtn')} <ChevronRight size={14} />
                   </button>
                 ) : (
-                  <button 
+                  <button
+                    type="button"
                     className="btn btn-primary text-xs font-bold"
                     onClick={handleSaveSession}
                   >
-                    <CheckCircle2 size={14} /> Complete & Record Protocol
+                    <CheckCircle2 size={14} /> {t('counsellingCompleteBtn')}
                   </button>
                 )}
               </div>

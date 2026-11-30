@@ -181,7 +181,7 @@ export default function CHWPortal({
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">{t('criticalAndHighSub') || 'High or critical risk patients requiring clinical review'}</p>
                 </div>
-                <span className="badge badge-risk-critical font-mono">{needsAttentionList.length} flagged</span>
+                <span className="badge badge-risk-critical font-mono">{needsAttentionList.length} {t('flaggedLabel')}</span>
               </div>
 
               <div className="space-y-2.5">
@@ -320,7 +320,7 @@ export default function CHWPortal({
                 className="btn btn-primary text-xs"
                 onClick={() => { setSelectedPatientForEdit(null); setShowRegisterModal(true); }}
               >
-                <UserPlus size={14} /> Register Patient
+                <UserPlus size={14} /> {t('registerPatientBtn')}
               </button>
             </div>
           </div>
@@ -329,12 +329,12 @@ export default function CHWPortal({
             <table className="custom-table">
               <thead>
                 <tr>
-                  <th>Patient Name & ID</th>
-                  <th>Age / Gender</th>
-                  <th>Clinical Risk</th>
-                  <th>Last Screening (Vitals)</th>
-                  <th>Next Follow-up</th>
-                  <th style={{ textAlign: 'right' }}>Actions</th>
+                  <th>{t('colPatientNameId')}</th>
+                  <th>{t('colAgeGender')}</th>
+                  <th>{t('colClinicalRisk')}</th>
+                  <th>{t('colLastScreening')}</th>
+                  <th>{t('colNextFollowup')}</th>
+                  <th style={{ textAlign: 'right' }}>{t('colActions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -361,7 +361,7 @@ export default function CHWPortal({
                         </td>
 
                         <td>
-                          <span className="text-xs text-slate-700">{p.age} yrs</span>
+                          <span className="text-xs text-slate-700">{p.age} {t('yrsLabel')}</span>
                           <span className="text-xs text-slate-400 block uppercase">{p.gender}</span>
                         </td>
 
@@ -371,15 +371,15 @@ export default function CHWPortal({
 
                         <td>
                           <div className="text-xs font-semibold text-slate-800">
-                            BP {p.systolic}/{p.diastolic} mmHg
+                            {p.systolic}/{p.diastolic} mmHg
                           </div>
                           <div className="text-xs text-slate-500">
-                            Glucose: {p.glucose} mg/dL
+                            {p.glucose} mg/dL
                           </div>
                         </td>
 
                         <td>
-                          <span className="text-xs text-slate-700 font-medium">In {followDays} days</span>
+                          <span className="text-xs text-slate-700 font-medium">{t('inDaysPrefix')} {followDays} {t('daysSuffix')}</span>
                         </td>
 
                         <td style={{ textAlign: 'right' }}>
@@ -387,7 +387,7 @@ export default function CHWPortal({
                             className="btn btn-secondary text-xs"
                             onClick={(e) => { e.stopPropagation(); setShowDetailPatient(p); }}
                           >
-                            View Record
+                            {t('details')}
                           </button>
                         </td>
                       </tr>
@@ -396,7 +396,7 @@ export default function CHWPortal({
                 ) : (
                   <tr>
                     <td colSpan={6} className="text-center py-8 text-slate-400 text-xs">
-                      No patients found matching your search.
+                      {t('noPatientsFound')}
                     </td>
                   </tr>
                 )}
@@ -410,19 +410,19 @@ export default function CHWPortal({
         <section className="card-box space-y-4" aria-labelledby="screening-heading">
           <div className="card-box-header">
             <div>
-              <h2 id="screening-heading" className="text-lg font-bold text-slate-900 flex items-center gap-2"><BrainCircuit size={19} className="text-sky-600" /> Guided Clinical Screening</h2>
-              <p className="text-xs text-slate-500 mt-1">Start a seven-step screening for a new or returning community patient.</p>
+              <h2 id="screening-heading" className="text-lg font-bold text-slate-900 flex items-center gap-2"><BrainCircuit size={19} className="text-sky-600" /> {t('guidedScreeningTitle')}</h2>
+              <p className="text-xs text-slate-500 mt-1">{t('guidedScreeningDesc')}</p>
             </div>
-            <button type="button" className="btn btn-primary" onClick={() => setShowWizardModal(true)}><Plus size={16} /> Start new screening</button>
+            <button type="button" className="btn btn-primary" onClick={() => setShowWizardModal(true)}><Plus size={16} /> {t('startNewScreeningBtn')}</button>
           </div>
           <div className="grid-3-col gap-4">
             {patients.slice(0, 6).map((patient) => (
               <article key={patient.id} className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-3">
                 <div className="flex justify-between items-start gap-3">
-                  <div><strong className="text-sm text-slate-900 block">{patient.name}</strong><span className="text-xs text-slate-500">{patient.id} · {patient.age} years</span></div>
+                  <div><strong className="text-sm text-slate-900 block">{patient.name}</strong><span className="text-xs text-slate-500">{patient.id} · {patient.age} {t('yearsLabel')}</span></div>
                   {getRiskBadge(patient.evaluation?.overallRiskLevel || 'Low')}
                 </div>
-                <button type="button" className="btn btn-secondary text-xs w-full" onClick={() => setShowDecisionSupportPatient(patient)}>Review latest assessment</button>
+                <button type="button" className="btn btn-secondary text-xs w-full" onClick={() => setShowDecisionSupportPatient(patient)}>{t('reviewAssessmentBtn')}</button>
               </article>
             ))}
           </div>
@@ -433,17 +433,17 @@ export default function CHWPortal({
         <section className="card-box space-y-4" aria-labelledby="counselling-heading">
           <div className="card-box-header">
             <div>
-              <h2 id="counselling-heading" className="text-lg font-bold text-slate-900 flex items-center gap-2"><BookOpen size={19} className="text-emerald-600" /> ThinkLets Counselling</h2>
-              <p className="text-xs text-slate-500 mt-1">Choose a patient and launch the guided lifestyle counselling protocol.</p>
+              <h2 id="counselling-heading" className="text-lg font-bold text-slate-900 flex items-center gap-2"><BookOpen size={19} className="text-emerald-600" /> {t('navCounselling')}</h2>
+              <p className="text-xs text-slate-500 mt-1">{t('counsellingDesc')}</p>
             </div>
-            <span className="badge badge-primary">{patients.length} eligible patients</span>
+            <span className="badge badge-primary">{patients.length} {t('eligiblePatientsSuffix')}</span>
           </div>
           <div className="grid-3-col gap-4">
             {patients.map((patient) => (
               <article key={patient.id} className="p-4 rounded-xl border border-slate-200 bg-slate-50">
                 <strong className="text-sm text-slate-900 block">{patient.name}</strong>
                 <span className="text-xs text-slate-500 block mt-1">{patient.id} · {patient.address}</span>
-                <button type="button" className="btn btn-primary text-xs w-full mt-4" onClick={() => setShowCounsellingPatient(patient)}>Begin counselling</button>
+                <button type="button" className="btn btn-primary text-xs w-full mt-4" onClick={() => setShowCounsellingPatient(patient)}>{t('beginCounsellingBtn')}</button>
               </article>
             ))}
           </div>
@@ -454,15 +454,15 @@ export default function CHWPortal({
         <section className="card-box space-y-4" aria-labelledby="medications-heading">
           <div className="card-box-header">
             <div>
-              <h2 id="medications-heading" className="text-lg font-bold text-slate-900 flex items-center gap-2"><Pill size={19} className="text-indigo-600" /> Medication Tracking</h2>
-              <p className="text-xs text-slate-500 mt-1">Review active orders and record patient adherence.</p>
+              <h2 id="medications-heading" className="text-lg font-bold text-slate-900 flex items-center gap-2"><Pill size={19} className="text-indigo-600" /> {t('medTrackingTitle')}</h2>
+              <p className="text-xs text-slate-500 mt-1">{t('medTrackingDesc')}</p>
             </div>
           </div>
           <div className="grid-3-col gap-4">
             {patients.map((patient) => (
               <article key={patient.id} className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-3">
-                <div className="flex justify-between items-start gap-3"><div><strong className="text-sm text-slate-900 block">{patient.name}</strong><span className="text-xs text-slate-500">{(patient.medicines || []).length} active medicines</span></div>{getRiskBadge(patient.evaluation?.overallRiskLevel || 'Low')}</div>
-                <button type="button" className="btn btn-secondary text-xs w-full" onClick={() => setShowMedicationPatient(patient)}>Open medication tracker</button>
+                <div className="flex justify-between items-start gap-3"><div><strong className="text-sm text-slate-900 block">{patient.name}</strong><span className="text-xs text-slate-500">{(patient.medicines || []).length} {t('activeMedsSuffix')}</span></div>{getRiskBadge(patient.evaluation?.overallRiskLevel || 'Low')}</div>
+                <button type="button" className="btn btn-secondary text-xs w-full" onClick={() => setShowMedicationPatient(patient)}>{t('openMedTrackerBtn')}</button>
               </article>
             ))}
           </div>
@@ -473,19 +473,19 @@ export default function CHWPortal({
         <section className="card-box space-y-4" aria-labelledby="offline-heading">
           <div className="card-box-header">
             <div>
-              <h2 id="offline-heading" className="text-lg font-bold text-slate-900 flex items-center gap-2"><WifiOff size={19} className="text-amber-600" /> Offline Data & Synchronization</h2>
-              <p className="text-xs text-slate-500 mt-1">Review locally queued screenings and synchronization history.</p>
+              <h2 id="offline-heading" className="text-lg font-bold text-slate-900 flex items-center gap-2"><WifiOff size={19} className="text-amber-600" /> {t('offlineDataTitle')}</h2>
+              <p className="text-xs text-slate-500 mt-1">{t('offlineDataDesc')}</p>
             </div>
-            <span className={`badge ${isOffline ? 'badge-risk-high' : 'badge-risk-low'}`}>{isOffline ? 'Offline mode' : 'Cloud connected'}</span>
+            <span className={`badge ${isOffline ? 'badge-risk-high' : 'badge-risk-low'}`}>{isOffline ? t('offlineMode') : t('cloudConnected')}</span>
           </div>
           <div className="grid-3-col gap-4">
-            <div className="metric-box"><span className="metric-label">Queued records</span><div className="metric-value">{offlineQueue.length}</div><span className="metric-sub">Waiting for upload</span></div>
-            <div className="metric-box"><span className="metric-label">Sync events</span><div className="metric-value">{syncLogs.length}</div><span className="metric-sub">Recorded on this device</span></div>
-            <div className="metric-box"><span className="metric-label">Connection</span><div className="metric-value text-base">{isOffline ? 'Local only' : 'Synchronized'}</div><span className="metric-sub">Patient data remains available</span></div>
+            <div className="metric-box"><span className="metric-label">{t('queuedRecordsLabel')}</span><div className="metric-value">{offlineQueue.length}</div><span className="metric-sub">{t('waitingUploadSub')}</span></div>
+            <div className="metric-box"><span className="metric-label">{t('syncEventsLabel')}</span><div className="metric-value">{syncLogs.length}</div><span className="metric-sub">{t('recordedDeviceSub')}</span></div>
+            <div className="metric-box"><span className="metric-label">{t('connectionLabel')}</span><div className="metric-value text-base">{isOffline ? t('localOnly') : t('synchronizedLabel')}</div><span className="metric-sub">{t('patientDataAvailableSub')}</span></div>
           </div>
           <div className="flex gap-3 flex-wrap">
-            <button type="button" className="btn btn-secondary" onClick={toggleOffline}>{isOffline ? 'Restore cloud connection' : 'Simulate offline mode'}</button>
-            <button type="button" className="btn btn-primary" onClick={() => setShowSyncModal(true)}>Open sync manager</button>
+            <button type="button" className="btn btn-secondary" onClick={toggleOffline}>{isOffline ? t('restoreCloudBtn') : t('simulateOfflineBtn')}</button>
+            <button type="button" className="btn btn-primary" onClick={() => setShowSyncModal(true)}>{t('openSyncManagerBtn')}</button>
           </div>
         </section>
       )}
@@ -496,8 +496,8 @@ export default function CHWPortal({
       {activeTab === 'followups' && (
         <div className="card-box space-y-4">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">Follow-up Schedule</h2>
-            <p className="text-xs text-slate-500">Prioritized timeline for community household re-screenings.</p>
+            <h2 className="text-lg font-bold text-slate-900">{t('navFollowups')}</h2>
+            <p className="text-xs text-slate-500">{t('followupTimelineDesc')}</p>
           </div>
 
           <div className="grid-3-col gap-4">
@@ -516,10 +516,10 @@ export default function CHWPortal({
 
                   <div className="mt-4 pt-3 border-t border-slate-200 flex justify-between items-center">
                     <span className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-                      <Clock size={14} className="text-sky-600" /> Due in {days} days
+                      <Clock size={14} className="text-sky-600" /> {t('dueInLabel')} {days} {t('daysSuffix')}
                     </span>
                     <button className="btn btn-primary text-xs" onClick={() => setShowDetailPatient(p)}>
-                      Start Visit
+                      {t('startVisitBtn')}
                     </button>
                   </div>
                 </div>
@@ -536,11 +536,11 @@ export default function CHWPortal({
         <div className="card-box space-y-4">
           <div className="flex justify-between items-center">
             <div>
-              <h2 className="text-lg font-bold text-slate-900">Hospital Referral Pipeline</h2>
-              <p className="text-xs text-slate-500">Track referrals generated to secondary and district hospitals.</p>
+              <h2 className="text-lg font-bold text-slate-900">{t('hospitalReferralPipelineTitle')}</h2>
+              <p className="text-xs text-slate-500">{t('hospitalReferralPipelineDesc')}</p>
             </div>
             <button className="btn btn-secondary text-xs" onClick={() => setShowMapModal(true)}>
-              <MapPin size={14} /> Hospital Bed Map
+              <MapPin size={14} /> {t('navHospitals')}
             </button>
           </div>
 
@@ -550,7 +550,7 @@ export default function CHWPortal({
                 <div className="flex justify-between items-start">
                   <div>
                     <h4 className="font-bold text-sm text-slate-900">{p.name} ({p.id})</h4>
-                    <p className="text-xs text-slate-500 mt-0.5">Facility: <strong>{p.referral?.hospitalName}</strong></p>
+                    <p className="text-xs text-slate-500 mt-0.5">{t('facilityLabel')} <strong>{p.referral?.hospitalName}</strong></p>
                   </div>
                   <span className={`badge ${p.referral?.status === 'Approved' ? 'badge-risk-low' : 'badge-risk-moderate'}`}>
                     {p.referral?.status}
@@ -558,13 +558,13 @@ export default function CHWPortal({
                 </div>
 
                 <div className="p-3 bg-white rounded border border-slate-200 text-xs text-slate-700">
-                  <strong>Referral Reason:</strong> {p.referral?.reason}
+                  <strong>{t('referralReasonLabel')}</strong> {p.referral?.reason}
                 </div>
 
                 <div className="flex justify-between items-center text-xs text-slate-500 pt-1">
-                  <span>Generated: {p.referral?.dateGenerated}</span>
+                  <span>{t('generatedLabel')} {p.referral?.dateGenerated}</span>
                   <button className="btn btn-secondary text-xs" onClick={() => setShowDetailPatient(p)}>
-                    View Record
+                    {t('details')}
                   </button>
                 </div>
               </div>
@@ -665,7 +665,7 @@ export default function CHWPortal({
                 className="btn btn-secondary text-xs" 
                 onClick={() => setShowAssistantModal(false)}
               >
-                Close
+                {t('close')}
               </button>
             </div>
           </div>

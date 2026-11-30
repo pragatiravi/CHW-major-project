@@ -4,8 +4,10 @@ import { assessPatientRisk } from '../../utils/predictionEngine';
 import { useToast } from '../shared/ToastContainer';
 import VoiceInputButton from '../shared/VoiceInputButton';
 import { parseSpokenBloodPressure } from '../../lib/speech/speechRecognition';
+import { useLanguage } from '../shared/LanguageContext';
 
 export default function PatientRegistrationModal({ onClose, onSavePatient, initialData = null, currentUser = null }) {
+  const { t } = useLanguage();
   const { toastError } = useToast();
   const [formData, setFormData] = useState(() => ({
     id: initialData?.id || 'P' + Math.floor(1000 + Math.random() * 9000),
@@ -27,7 +29,7 @@ export default function PatientRegistrationModal({ onClose, onSavePatient, initi
     smoking: initialData?.smoking ?? false,
     alcohol: initialData?.alcohol ?? false,
     activeLifestyle: initialData?.activeLifestyle ?? true,
-    assignedCHW: initialData?.assignedCHW || currentUser?.name || 'Field CHW',
+    assignedCHW: initialData?.assignedCHW || currentUser?.name || t('fieldChwDefault'),
     dateRegistered: initialData?.dateRegistered || new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }),
     syncStatus: 'synced',
     medicines: initialData?.medicines || [],
@@ -37,13 +39,13 @@ export default function PatientRegistrationModal({ onClose, onSavePatient, initi
   }));
 
   const availableSymptoms = [
-    { id: 'chest_pain', label: 'Chest Pain / Angina', critical: true },
-    { id: 'headache', label: 'Severe Headache' },
-    { id: 'dizziness', label: 'Dizziness / Vertigo' },
-    { id: 'polyuria', label: 'Frequent Urination (Polyuria)' },
-    { id: 'polydipsia', label: 'Excessive Thirst (Polydipsia)' },
-    { id: 'blurred_vision', label: 'Blurred Vision' },
-    { id: 'fatigue', label: 'Chronic Fatigue' }
+    { id: 'chest_pain', label: t('symChestPain'), critical: true },
+    { id: 'headache', label: t('symHeadache') },
+    { id: 'dizziness', label: t('symDizziness') },
+    { id: 'polyuria', label: t('symPolyuria') },
+    { id: 'polydipsia', label: t('symPolydipsia') },
+    { id: 'blurred_vision', label: t('symBlurredVision') },
+    { id: 'fatigue', label: t('symFatigue') }
   ];
 
   const handleSymptomToggle = (symptomId) => {
@@ -70,7 +72,7 @@ export default function PatientRegistrationModal({ onClose, onSavePatient, initi
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!formData.name.trim()) {
-      toastError('Please enter patient full name');
+      toastError(t('regEnterFullName'));
       return;
     }
     
@@ -99,24 +101,24 @@ export default function PatientRegistrationModal({ onClose, onSavePatient, initi
               <UserPlus size={20} />
             </div>
             <div>
-              <h2 className="text-base font-bold text-slate-900">{initialData ? 'Update Patient Record' : 'Register New Patient'}</h2>
-              <p className="text-2xs text-slate-500">Record community member demographic and baseline health profile</p>
+              <h2 className="text-base font-bold text-slate-900">{initialData ? t('regUpdateTitle') : t('regNewTitle')}</h2>
+              <p className="text-2xs text-slate-500">{t('regSubtitle')}</p>
             </div>
           </div>
-          <button className="btn-icon-xs" onClick={onClose} aria-label="Close patient registration"><X size={16} /></button>
+          <button type="button" className="btn-icon-xs" onClick={onClose} aria-label={t('regCloseAria')}><X size={16} /></button>
         </div>
 
         {/* Body */}
         <form onSubmit={handleSubmit} className="p-6 overflow-y-auto space-y-5 flex-1">
           {/* Demographics Section */}
           <div className="space-y-3">
-            <span className="metric-label text-2xs uppercase block">1. Patient Demographics</span>
+            <span className="metric-label text-2xs uppercase block">{t('regSecDemographics')}</span>
             <div className="grid-3-col gap-3">
               <div className="form-group">
                 <div className="flex justify-between items-center mb-1">
-                  <label className="form-label mb-0">Full Name *</label>
+                  <label className="form-label mb-0">{t('regFullNameLabel')}</label>
                   <VoiceInputButton 
-                    title="Speak Patient Name"
+                    title={t('regSpeakNameTitle')}
                     onTranscript={(text) => setFormData(prev => ({ ...prev, name: text }))}
                   />
                 </div>
@@ -124,14 +126,14 @@ export default function PatientRegistrationModal({ onClose, onSavePatient, initi
                   type="text" 
                   value={formData.name} 
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  placeholder="e.g. Ramesh Chandra"
+                  placeholder={t('regNamePlaceholder')}
                   className="form-input text-xs"
                   required
                 />
               </div>
 
               <div className="form-group">
-                <label className="form-label">Age (Years) *</label>
+                <label className="form-label">{t('regAgeLabel')}</label>
                 <input 
                   type="number" 
                   value={formData.age} 
@@ -144,22 +146,22 @@ export default function PatientRegistrationModal({ onClose, onSavePatient, initi
               </div>
 
               <div className="form-group">
-                <label className="form-label">Gender *</label>
+                <label className="form-label">{t('regGenderLabel')}</label>
                 <select 
                   value={formData.gender} 
                   onChange={(e) => setFormData({ ...formData, gender: e.target.value })}
                   className="form-input text-xs"
                 >
-                  <option value="female">Female</option>
-                  <option value="male">Male</option>
-                  <option value="other">Other</option>
+                  <option value="female">{t('genderFemale')}</option>
+                  <option value="male">{t('genderMale')}</option>
+                  <option value="other">{t('genderOther')}</option>
                 </select>
               </div>
             </div>
 
             <div className="grid-2-col gap-3">
               <div className="form-group">
-                <label className="form-label">Phone Number</label>
+                <label className="form-label">{t('regPhoneLabel')}</label>
                 <input 
                   type="text" 
                   value={formData.phone} 
@@ -171,9 +173,9 @@ export default function PatientRegistrationModal({ onClose, onSavePatient, initi
 
               <div className="form-group">
                 <div className="flex justify-between items-center mb-1">
-                  <label className="form-label mb-0">Village / Community Sector</label>
+                  <label className="form-label mb-0">{t('regVillageLabel')}</label>
                   <VoiceInputButton 
-                    title="Speak Village / Ward"
+                    title={t('regSpeakVillageTitle')}
                     onTranscript={(text) => setFormData(prev => ({ ...prev, address: text }))}
                   />
                 </div>
@@ -181,7 +183,7 @@ export default function PatientRegistrationModal({ onClose, onSavePatient, initi
                   type="text" 
                   value={formData.address} 
                   onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                  placeholder="House #, Village/Sector Name"
+                  placeholder={t('regVillagePlaceholder')}
                   className="form-input text-xs"
                 />
               </div>
@@ -190,13 +192,13 @@ export default function PatientRegistrationModal({ onClose, onSavePatient, initi
 
           {/* Vitals Section */}
           <div className="space-y-3 pt-3 border-t border-slate-200">
-            <span className="metric-label text-2xs uppercase block">2. Baseline Vitals & Measurements</span>
+            <span className="metric-label text-2xs uppercase block">{t('regSecVitals')}</span>
             <div className="grid-4-col gap-3">
               <div className="form-group">
                 <div className="flex justify-between items-center mb-1">
-                  <label className="form-label mb-0">Systolic BP</label>
+                  <label className="form-label mb-0">{t('systolicBpLabel')}</label>
                   <VoiceInputButton 
-                    title="Speak BP (e.g. 130 by 85)"
+                    title={t('regSpeakBpTitle')}
                     onTranscript={(text) => {
                       const parsed = parseSpokenBloodPressure(text);
                       if (parsed) {
@@ -214,7 +216,7 @@ export default function PatientRegistrationModal({ onClose, onSavePatient, initi
               </div>
 
               <div className="form-group">
-                <label className="form-label">Diastolic BP (mmHg)</label>
+                <label className="form-label">{t('diastolicBpLabel')} (mmHg)</label>
                 <input 
                   type="number" 
                   value={formData.diastolic} 
@@ -224,7 +226,7 @@ export default function PatientRegistrationModal({ onClose, onSavePatient, initi
               </div>
 
               <div className="form-group">
-                <label className="form-label">Glucose (mg/dL)</label>
+                <label className="form-label">{t('regGlucoseLabel')}</label>
                 <input 
                   type="number" 
                   value={formData.glucose} 
@@ -234,22 +236,22 @@ export default function PatientRegistrationModal({ onClose, onSavePatient, initi
               </div>
 
               <div className="form-group">
-                <label className="form-label">Measurement Type</label>
+                <label className="form-label">{t('regGlucoseTypeLabel')}</label>
                 <select 
                   value={formData.glucoseType} 
                   onChange={(e) => setFormData({ ...formData, glucoseType: e.target.value })}
                   className="form-input text-xs"
                 >
-                  <option value="random">Random Glucose</option>
-                  <option value="fasting">Fasting Glucose</option>
-                  <option value="postprandial">Post-Prandial</option>
+                  <option value="random">{t('glucoseRandom')}</option>
+                  <option value="fasting">{t('glucoseFasting')}</option>
+                  <option value="postprandial">{t('glucosePostPrandial')}</option>
                 </select>
               </div>
             </div>
 
             <div className="grid-3-col gap-3">
               <div className="form-group">
-                <label className="form-label">Weight (kg)</label>
+                <label className="form-label">{t('regWeightLabel')}</label>
                 <input 
                   type="number" 
                   value={formData.weight} 
@@ -259,7 +261,7 @@ export default function PatientRegistrationModal({ onClose, onSavePatient, initi
               </div>
 
               <div className="form-group">
-                <label className="form-label">Height (cm)</label>
+                <label className="form-label">{t('regHeightLabel')}</label>
                 <input 
                   type="number" 
                   value={formData.height} 
@@ -269,7 +271,7 @@ export default function PatientRegistrationModal({ onClose, onSavePatient, initi
               </div>
 
               <div className="form-group">
-                <label className="form-label">Calculated BMI</label>
+                <label className="form-label">{t('regCalcBmiLabel')}</label>
                 <input 
                   type="text" 
                   value={`${formData.bmi} kg/m²`} 
@@ -282,7 +284,7 @@ export default function PatientRegistrationModal({ onClose, onSavePatient, initi
 
           {/* Symptoms Checklist */}
           <div className="space-y-3 pt-3 border-t border-slate-200">
-            <span className="metric-label text-2xs uppercase block">3. Presenting Symptoms</span>
+            <span className="metric-label text-2xs uppercase block">{t('regSecSymptoms')}</span>
             <div className="grid-2-col gap-2">
               {availableSymptoms.map((sym) => (
                 <label 
@@ -293,7 +295,7 @@ export default function PatientRegistrationModal({ onClose, onSavePatient, initi
                       : 'border-slate-200 bg-white text-slate-700'
                   }`}
                 >
-                  <span>{sym.label} {sym.critical && <span className="text-rose-600 font-bold text-3xs">(CRITICAL)</span>}</span>
+                  <span>{sym.label} {sym.critical && <span className="text-rose-600 font-bold text-3xs">({t('criticalBadge')})</span>}</span>
                   <input 
                     type="checkbox" 
                     checked={formData.symptoms.includes(sym.id)} 
@@ -308,10 +310,10 @@ export default function PatientRegistrationModal({ onClose, onSavePatient, initi
           {/* Footer Controls */}
           <div className="pt-4 border-t border-slate-200 flex justify-end gap-2">
             <button type="button" className="btn btn-secondary text-xs" onClick={onClose}>
-              Cancel
+              {t('cancelBtn')}
             </button>
             <button type="submit" className="btn btn-primary text-xs font-bold flex items-center gap-1">
-              <Save size={14} /> Save Patient Record & Run CDSS
+              <Save size={14} /> {t('regSaveBtn')}
             </button>
           </div>
         </form>

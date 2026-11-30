@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { MapPin, Navigation, Hospital, CheckCircle2, Car, X } from 'lucide-react';
 import { INITIAL_HOSPITALS } from '../../data/initialData';
+import { useLanguage } from '../shared/LanguageContext';
 
 export default function NearbyHospitalsMap({ patient, onSelectHospitalForReferral, onClose }) {
+  const { t } = useLanguage();
   const [selectedHospital, setSelectedHospital] = useState(INITIAL_HOSPITALS[0]);
   const [isNavigating, setIsNavigating] = useState(false);
 
@@ -19,18 +21,18 @@ export default function NearbyHospitalsMap({ patient, onSelectHospitalForReferra
               <Navigation size={20} />
             </div>
             <div>
-              <h2 className="text-base font-bold text-slate-900">Nearby Hospitals & Emergency Navigator</h2>
-              <p className="text-2xs text-slate-500">Route planning for {patient ? patient.name : 'Community Patient'}</p>
+              <h2 className="text-base font-bold text-slate-900">{t('nearbyHospitalsTitle')}</h2>
+              <p className="text-2xs text-slate-500">{t('routePlanningFor')} {patient ? patient.name : t('communityPatientLabel')}</p>
             </div>
           </div>
-          <button className="btn-icon-xs" onClick={onClose} aria-label="Close hospital map"><X size={16} /></button>
+          <button className="btn-icon-xs" onClick={onClose} aria-label={t('closeMapLabel')}><X size={16} /></button>
         </div>
 
         {/* Body */}
         <div className="p-6 grid-3-7-col gap-5 flex-1 overflow-y-auto">
           {/* Hospitals List */}
           <div className="space-y-2.5 overflow-y-auto max-h-[460px] pr-1">
-            <span className="metric-label text-3xs text-slate-400 block mb-1">Available Facilities</span>
+            <span className="metric-label text-3xs text-slate-400 block mb-1">{t('availableFacilities')}</span>
             {INITIAL_HOSPITALS.map((hosp) => (
               <div 
                 key={hosp.id}
@@ -45,7 +47,7 @@ export default function NearbyHospitalsMap({ patient, onSelectHospitalForReferra
                   <strong className="text-xs text-slate-900 block">{hosp.name}</strong>
                   <span className="badge badge-primary text-3xs">{hosp.distanceKm} km</span>
                 </div>
-                <p className="text-2xs text-slate-500 mt-1">{hosp.type} • <strong>{hosp.bedsAvailable} Beds</strong></p>
+                <p className="text-2xs text-slate-500 mt-1">{hosp.type} • <strong>{hosp.bedsAvailable} {t('bedsLabel')}</strong></p>
                 <div className="flex flex-wrap gap-1 mt-2">
                   {hosp.specialties.map(spec => (
                     <span key={spec} className="tag-pill text-3xs">{spec}</span>
@@ -59,7 +61,7 @@ export default function NearbyHospitalsMap({ patient, onSelectHospitalForReferra
           <div className="space-y-3 flex flex-col justify-between">
             <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 relative min-h-[260px] flex flex-col justify-between overflow-hidden">
               <div className="text-2xs font-bold text-slate-400 uppercase tracking-wider">
-                Simulated GIS Navigation Route
+                {t('simulatedRouteTitle')}
               </div>
 
               <div className="flex justify-around items-center py-8">
@@ -68,8 +70,8 @@ export default function NearbyHospitalsMap({ patient, onSelectHospitalForReferra
                   <div className="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-1">
                     <MapPin size={22} />
                   </div>
-                  <strong className="text-xs text-slate-900 block">{patient?.address || 'Patient Sector'}</strong>
-                  <span className="text-3xs text-slate-500">Origin Point</span>
+                  <strong className="text-xs text-slate-900 block">{patient?.address || t('patientSectorLabel')}</strong>
+                  <span className="text-3xs text-slate-500">{t('originPointLabel')}</span>
                 </div>
 
                 {/* Arrow */}
@@ -87,7 +89,7 @@ export default function NearbyHospitalsMap({ patient, onSelectHospitalForReferra
                     <Hospital size={22} />
                   </div>
                   <strong className="text-xs text-slate-900 block">{selectedHospital.name}</strong>
-                  <span className="text-3xs text-slate-500">Emergency Center</span>
+                  <span className="text-3xs text-slate-500">{t('emergencyCenterLabel')}</span>
                 </div>
               </div>
 
@@ -96,7 +98,7 @@ export default function NearbyHospitalsMap({ patient, onSelectHospitalForReferra
                   className={`btn text-xs ${isNavigating ? 'btn-primary bg-emerald-600 hover:bg-emerald-700' : 'btn-secondary'}`}
                   onClick={() => setIsNavigating(!isNavigating)}
                 >
-                  <Car size={14} /> {isNavigating ? 'Emergency Route Active' : 'Simulate GPS Route'}
+                  <Car size={14} /> {isNavigating ? t('emergencyRouteActive') : t('simulateRouteBtn')}
                 </button>
               </div>
             </div>
@@ -107,17 +109,17 @@ export default function NearbyHospitalsMap({ patient, onSelectHospitalForReferra
                 <strong className="text-slate-900">{selectedHospital.name}</strong>
                 <span className="text-2xs text-slate-500 font-mono">{selectedHospital.phone}</span>
               </div>
-              <p className="text-2xs text-slate-600"><strong>Attending Lead:</strong> {selectedHospital.leadDoctor}</p>
-              <p className="text-2xs text-slate-500"><strong>Route Corridor:</strong> {selectedHospital.emergencyRoute}</p>
+              <p className="text-2xs text-slate-600"><strong>{t('attendingLeadLabel')}</strong> {selectedHospital.leadDoctor}</p>
+              <p className="text-2xs text-slate-500"><strong>{t('routeCorridorLabel')}</strong> {selectedHospital.emergencyRoute}</p>
             </div>
           </div>
         </div>
 
         {/* Footer */}
         <div className="px-6 py-3 bg-slate-50 border-t border-slate-200 flex justify-between items-center">
-          <span className="text-2xs text-slate-500">Selected: <strong>{selectedHospital.name}</strong></span>
+          <span className="text-2xs text-slate-500">{t('selectedLabel')} <strong>{selectedHospital.name}</strong></span>
           <div className="flex gap-2">
-            <button className="btn btn-secondary text-xs" onClick={onClose}>Close</button>
+            <button className="btn btn-secondary text-xs" onClick={onClose}>{t('close')}</button>
             {onSelectHospitalForReferral && (
               <button 
                 className="btn btn-primary text-xs"
@@ -126,7 +128,7 @@ export default function NearbyHospitalsMap({ patient, onSelectHospitalForReferra
                   onClose();
                 }}
               >
-                <CheckCircle2 size={14} /> Confirm Facility for Referral
+                <CheckCircle2 size={14} /> {t('confirmFacilityReferral')}
               </button>
             )}
           </div>

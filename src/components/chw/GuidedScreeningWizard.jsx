@@ -51,7 +51,7 @@ export default function GuidedScreeningWizard({
     smoking: false,
     alcohol: false,
     activeLifestyle: false,
-    assignedCHW: currentUser?.name || 'Field CHW',
+    assignedCHW: currentUser?.name || t('fieldChwDefault'),
     dateRegistered: new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }),
     syncStatus: 'synced',
     medicines: [],
@@ -61,23 +61,23 @@ export default function GuidedScreeningWizard({
   }));
 
   const availableSymptoms = [
-    { id: 'chest_pain', label: 'Chest Pain / Angina', icon: '🫀', tag: 'Critical', critical: true, desc: 'Potential myocardial strain' },
-    { id: 'headache', label: 'Severe Headache', icon: '🧠', tag: 'High', desc: 'Hypertensive vascular symptom' },
-    { id: 'dizziness', label: 'Dizziness / Vertigo', icon: '🌀', tag: 'Moderate', desc: 'Cerebral perfusion variance' },
-    { id: 'polyuria', label: 'Frequent Urination', icon: '💧', tag: 'Moderate', desc: 'Osmotic diuresis indicator' },
-    { id: 'polydipsia', label: 'Excessive Thirst', icon: '🥤', tag: 'Moderate', desc: 'Hyperglycemic cellular thirst' },
-    { id: 'blurred_vision', label: 'Blurred Vision', icon: '👁️', tag: 'High', desc: 'Osmotic lens swelling' },
-    { id: 'fatigue', label: 'Chronic Fatigue', icon: '🪫', tag: 'Mild', desc: 'Impaired glucose cellular uptake' }
+    { id: 'chest_pain', label: t('symChestPain'), icon: '🫀', tag: t('tagCritical'), critical: true, desc: t('symChestPainDesc') },
+    { id: 'headache', label: t('symHeadache'), icon: '🧠', tag: t('tagHigh'), desc: t('symHeadacheDesc') },
+    { id: 'dizziness', label: t('symDizziness'), icon: '🌀', tag: t('tagModerate'), desc: t('symDizzinessDesc') },
+    { id: 'polyuria', label: t('symPolyuria'), icon: '💧', tag: t('tagModerate'), desc: t('symPolyuriaDesc') },
+    { id: 'polydipsia', label: t('symPolydipsia'), icon: '🥤', tag: t('tagModerate'), desc: t('symPolydipsiaDesc') },
+    { id: 'blurred_vision', label: t('symBlurredVision'), icon: '👁️', tag: t('tagHigh'), desc: t('symBlurredVisionDesc') },
+    { id: 'fatigue', label: t('symFatigue'), icon: '🪫', tag: t('tagMild'), desc: t('symFatigueDesc') }
   ];
 
   const steps = [
-    { num: 1, title: t('stepPatient') || 'Patient' },
-    { num: 2, title: t('stepVitals') || 'Vitals' },
-    { num: 3, title: t('stepSymptoms') || 'Symptoms' },
-    { num: 4, title: t('stepHistory') || 'History' },
-    { num: 5, title: t('stepLifestyle') || 'Lifestyle' },
-    { num: 6, title: t('stepAssessment') || 'Assessment' },
-    { num: 7, title: t('stepAction') || 'Action' }
+    { num: 1, title: t('stepPatient') },
+    { num: 2, title: t('stepVitals') },
+    { num: 3, title: t('stepSymptoms') },
+    { num: 4, title: t('stepHistory') },
+    { num: 5, title: t('stepLifestyle') },
+    { num: 6, title: t('stepAssessment') },
+    { num: 7, title: t('stepAction') }
   ];
 
   const handleSelectExistingPatient = (e) => {
@@ -153,11 +153,11 @@ export default function GuidedScreeningWizard({
               <BrainCircuit size={18} />
             </div>
             <div>
-              <h2 className="text-base font-bold text-slate-900">Guided Clinical Screening Wizard</h2>
-              <p className="text-2xs text-slate-500">7-Step Frontline Decision Support Protocol</p>
+              <h2 className="text-base font-bold text-slate-900">{t('wizTitle')}</h2>
+              <p className="text-2xs text-slate-500">{t('wizSubtitle')}</p>
             </div>
           </div>
-          <button className="btn-icon-xs" onClick={onClose} aria-label="Close screening wizard"><X size={16} /></button>
+          <button type="button" className="btn-icon-xs" onClick={onClose} aria-label={t('wizCloseAria')}><X size={16} /></button>
         </div>
 
         {/* Stepper Progress Bar */}
@@ -185,22 +185,22 @@ export default function GuidedScreeningWizard({
           {currentStep === 1 && (
             <div className="space-y-4 max-w-xl mx-auto">
               <div className="text-center mb-6">
-                <h3 className="text-lg font-bold text-slate-900">Step 1: Patient Information</h3>
-                <p className="text-xs text-slate-500">Select an existing registered community patient or enter new details.</p>
+                <h3 className="text-lg font-bold text-slate-900">{t('wizStep1Title')}</h3>
+                <p className="text-xs text-slate-500">{t('wizStep1Sub')}</p>
               </div>
 
               {patients.length > 0 && (
                 <div className="form-group">
-                  <label className="form-label">Select Registered Patient (Optional)</label>
+                  <label className="form-label">{t('wizSelectPatientLabel')}</label>
                   <select 
                     value={selectedPatientId} 
                     onChange={handleSelectExistingPatient}
                     className="form-input text-xs"
                   >
-                    <option value="">-- Create or Enter New Patient --</option>
+                    <option value="">{t('wizCreateNewOption')}</option>
                     {patients.map(p => (
                       <option key={p.id} value={p.id}>
-                        {p.name} ({p.id}) • Age {p.age} • {p.address}
+                        {p.name} ({p.id}) • {t('ageLabel')} {p.age} • {p.address}
                       </option>
                     ))}
                   </select>
@@ -209,18 +209,18 @@ export default function GuidedScreeningWizard({
 
               <div className="grid-2-col gap-3">
                 <div className="form-group">
-                  <label className="form-label">Full Name *</label>
+                  <label className="form-label">{t('regFullNameLabel')}</label>
                   <input 
                     type="text" 
                     value={formData.name} 
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    placeholder="e.g. Ramesh Kumar"
+                    placeholder={t('regNamePlaceholder')}
                     className="form-input text-xs"
                     required
                   />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Patient ID</label>
+                  <label className="form-label">{t('wizPatientIdLabel')}</label>
                   <input 
                     type="text" 
                     value={formData.id} 
@@ -232,7 +232,7 @@ export default function GuidedScreeningWizard({
 
               <div className="grid-3-col gap-3">
                 <div className="form-group">
-                  <label className="form-label">Age (Years) *</label>
+                  <label className="form-label">{t('regAgeLabel')}</label>
                   <input 
                     type="number" 
                     value={formData.age} 
@@ -241,19 +241,19 @@ export default function GuidedScreeningWizard({
                   />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Gender</label>
+                  <label className="form-label">{t('genderLabel')}</label>
                   <select 
                     value={formData.gender} 
                     onChange={(e) => setFormData({ ...formData, gender: e.target.value })}
                     className="form-input text-xs"
                   >
-                    <option value="female">Female</option>
-                    <option value="male">Male</option>
-                    <option value="other">Other</option>
+                    <option value="female">{t('genderFemale')}</option>
+                    <option value="male">{t('genderMale')}</option>
+                    <option value="other">{t('genderOther')}</option>
                   </select>
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Contact Phone</label>
+                  <label className="form-label">{t('wizContactPhoneLabel')}</label>
                   <input 
                     type="text" 
                     value={formData.phone} 
@@ -264,7 +264,7 @@ export default function GuidedScreeningWizard({
               </div>
 
               <div className="form-group">
-                <label className="form-label">Village / Community Sector</label>
+                <label className="form-label">{t('regVillageLabel')}</label>
                 <input 
                   type="text" 
                   value={formData.address} 
@@ -279,18 +279,18 @@ export default function GuidedScreeningWizard({
           {currentStep === 2 && (
             <div className="space-y-4 max-w-xl mx-auto">
               <div className="text-center mb-6">
-                <h3 className="text-lg font-bold text-slate-900">Step 2: Collect Vitals & Biometrics</h3>
-                <p className="text-xs text-slate-500">Record blood pressure, blood glucose, and body mass measurements.</p>
+                <h3 className="text-lg font-bold text-slate-900">{t('wizStep2Title')}</h3>
+                <p className="text-xs text-slate-500">{t('wizStep2Sub')}</p>
               </div>
 
               <div className="grid-2-col gap-4">
                 <div className="p-4 rounded-xl border border-slate-200 bg-sky-50/50 space-y-2">
                   <div className="flex justify-between items-center">
                     <span className="text-xs font-bold text-sky-900 block flex items-center gap-1.5">
-                      <Heart size={16} className="text-sky-600" /> Blood Pressure (mmHg)
+                      <Heart size={16} className="text-sky-600" /> {t('wizBpHeader')}
                     </span>
                     <VoiceInputButton 
-                      title="Dictate Blood Pressure (e.g. 130 by 85)"
+                      title={t('regSpeakBpTitle')}
                       onTranscript={(text) => {
                         const parsed = parseSpokenBloodPressure(text);
                         if (parsed) {
@@ -301,7 +301,7 @@ export default function GuidedScreeningWizard({
                   </div>
                   <div className="grid-2-col gap-2">
                     <div className="form-group">
-                      <label className="form-label text-2xs">Systolic</label>
+                      <label className="form-label text-2xs">{t('systolicShort')}</label>
                       <input 
                         type="number" 
                         value={formData.systolic} 
@@ -310,7 +310,7 @@ export default function GuidedScreeningWizard({
                       />
                     </div>
                     <div className="form-group">
-                      <label className="form-label text-2xs">Diastolic</label>
+                      <label className="form-label text-2xs">{t('diastolicShort')}</label>
                       <input 
                         type="number" 
                         value={formData.diastolic} 
@@ -320,17 +320,17 @@ export default function GuidedScreeningWizard({
                     </div>
                   </div>
                   <span className="text-2xs text-slate-500 block">
-                    Category: <strong>{formData.systolic >= 140 ? 'Hypertensive Range' : (formData.systolic >= 120 ? 'Elevated' : 'Normal')}</strong>
+                    {t('wizCategoryLabel')}: <strong>{formData.systolic >= 140 ? t('bpRangeHypertensive') : (formData.systolic >= 120 ? t('bpRangeElevated') : t('rangeNormal'))}</strong>
                   </span>
                 </div>
 
                 <div className="p-4 rounded-xl border border-slate-200 bg-amber-50/50 space-y-2">
                   <div className="flex justify-between items-center">
                     <span className="text-xs font-bold text-amber-900 block flex items-center gap-1.5">
-                      <Activity size={16} className="text-amber-600" /> Blood Glucose (mg/dL)
+                      <Activity size={16} className="text-amber-600" /> {t('wizGlucoseHeader')}
                     </span>
                     <VoiceInputButton 
-                      title="Dictate Blood Glucose (e.g. 145)"
+                      title={t('wizSpeakGlucoseTitle')}
                       onTranscript={(_, numbers) => {
                         if (numbers && numbers.length > 0) {
                           setFormData(prev => ({ ...prev, glucose: numbers[0] }));
@@ -340,7 +340,7 @@ export default function GuidedScreeningWizard({
                   </div>
                   <div className="grid-2-col gap-2">
                     <div className="form-group">
-                      <label className="form-label text-2xs">Glucose Value</label>
+                      <label className="form-label text-2xs">{t('wizGlucoseValueLabel')}</label>
                       <input 
                         type="number" 
                         value={formData.glucose} 
@@ -349,27 +349,27 @@ export default function GuidedScreeningWizard({
                       />
                     </div>
                     <div className="form-group">
-                      <label className="form-label text-2xs">Reading Type</label>
+                      <label className="form-label text-2xs">{t('wizReadingTypeLabel')}</label>
                       <select 
                         value={formData.glucoseType} 
                         onChange={(e) => setFormData({ ...formData, glucoseType: e.target.value })}
                         className="form-input text-xs"
                       >
-                        <option value="random">Random</option>
-                        <option value="fasting">Fasting</option>
-                        <option value="post_meal">Post Meal</option>
+                        <option value="random">{t('glucoseRandomShort')}</option>
+                        <option value="fasting">{t('glucoseFastingShort')}</option>
+                        <option value="post_meal">{t('glucosePostMealShort')}</option>
                       </select>
                     </div>
                   </div>
                   <span className="text-2xs text-slate-500 block">
-                    Category: <strong>{formData.glucose >= 200 ? 'Diabetic Range' : (formData.glucose >= 140 ? 'Prediabetic' : 'Normal')}</strong>
+                    {t('wizCategoryLabel')}: <strong>{formData.glucose >= 200 ? t('glucoseRangeDiabetic') : (formData.glucose >= 140 ? t('glucoseRangePrediabetic') : t('rangeNormal'))}</strong>
                   </span>
                 </div>
               </div>
 
               <div className="grid-3-col gap-3 pt-2">
                 <div className="form-group">
-                  <label className="form-label">Weight (kg)</label>
+                  <label className="form-label">{t('regWeightLabel')}</label>
                   <input 
                     type="number" 
                     value={formData.weight} 
@@ -378,7 +378,7 @@ export default function GuidedScreeningWizard({
                   />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Height (cm)</label>
+                  <label className="form-label">{t('regHeightLabel')}</label>
                   <input 
                     type="number" 
                     value={formData.height} 
@@ -387,7 +387,7 @@ export default function GuidedScreeningWizard({
                   />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Calculated BMI</label>
+                  <label className="form-label">{t('regCalcBmiLabel')}</label>
                   <input 
                     type="text" 
                     value={`${formData.bmi} kg/m²`} 
@@ -404,11 +404,11 @@ export default function GuidedScreeningWizard({
             <div className="space-y-4 max-w-xl mx-auto">
               <div className="flex justify-between items-center mb-4">
                 <div>
-                  <h3 className="text-base font-bold text-slate-900">Step 3: Presenting Symptoms</h3>
-                  <p className="text-xs text-slate-500">Visual body signs and complaints.</p>
+                  <h3 className="text-base font-bold text-slate-900">{t('wizStep3Title')}</h3>
+                  <p className="text-xs text-slate-500">{t('wizStep3Sub')}</p>
                 </div>
                 <VoiceInputButton 
-                  title="Speak symptoms to auto-select"
+                  title={t('wizSpeakSymptomsTitle')}
                   onTranscript={(transcript) => {
                     const lower = transcript.toLowerCase();
                     availableSymptoms.forEach(sym => {
@@ -462,8 +462,8 @@ export default function GuidedScreeningWizard({
           {currentStep === 4 && (
             <div className="space-y-4 max-w-xl mx-auto">
               <div className="text-center mb-6">
-                <h3 className="text-lg font-bold text-slate-900">Step 4: Medical History</h3>
-                <p className="text-xs text-slate-500">Assess chronic disease pre-disposition and family history.</p>
+                <h3 className="text-lg font-bold text-slate-900">{t('wizStep4Title')}</h3>
+                <p className="text-xs text-slate-500">{t('wizStep4Sub')}</p>
               </div>
 
               <div className="space-y-3">
@@ -472,8 +472,8 @@ export default function GuidedScreeningWizard({
                   className={`p-4 rounded-xl border flex justify-between items-center cursor-pointer ${formData.familyHistory ? 'border-indigo-300 bg-indigo-50' : 'border-slate-200 bg-white'}`}
                 >
                   <div>
-                    <strong className="text-xs text-slate-900 block">Family History of Diabetes / Hypertension</strong>
-                    <span className="text-2xs text-slate-500">Parents or siblings diagnosed with chronic cardiovascular disease</span>
+                    <strong className="text-xs text-slate-900 block">{t('wizFamilyHistoryTitle')}</strong>
+                    <span className="text-2xs text-slate-500">{t('wizFamilyHistorySub')}</span>
                   </div>
                   <input type="checkbox" checked={formData.familyHistory} onChange={() => {}} className="w-4 h-4" />
                 </div>
@@ -485,8 +485,8 @@ export default function GuidedScreeningWizard({
           {currentStep === 5 && (
             <div className="space-y-4 max-w-xl mx-auto">
               <div className="text-center mb-6">
-                <h3 className="text-lg font-bold text-slate-900">Step 5: Lifestyle Assessment</h3>
-                <p className="text-xs text-slate-500">Physical activity and behavioral risk habits.</p>
+                <h3 className="text-lg font-bold text-slate-900">{t('wizStep5Title')}</h3>
+                <p className="text-xs text-slate-500">{t('wizStep5Sub')}</p>
               </div>
 
               <div className="space-y-3">
@@ -495,8 +495,8 @@ export default function GuidedScreeningWizard({
                   className={`p-3.5 rounded-xl border flex justify-between items-center cursor-pointer ${formData.smoking ? 'border-amber-300 bg-amber-50' : 'border-slate-200 bg-white'}`}
                 >
                   <div>
-                    <strong className="text-xs text-slate-900 block">Tobacco / Beedi / Cigarette Usage</strong>
-                    <span className="text-2xs text-slate-500">Active or regular tobacco smoking or chewing</span>
+                    <strong className="text-xs text-slate-900 block">{t('wizTobaccoTitle')}</strong>
+                    <span className="text-2xs text-slate-500">{t('wizTobaccoSub')}</span>
                   </div>
                   <input type="checkbox" checked={formData.smoking} onChange={() => {}} className="w-4 h-4" />
                 </div>
@@ -506,8 +506,8 @@ export default function GuidedScreeningWizard({
                   className={`p-3.5 rounded-xl border flex justify-between items-center cursor-pointer ${formData.activeLifestyle ? 'border-emerald-300 bg-emerald-50' : 'border-slate-200 bg-white'}`}
                 >
                   <div>
-                    <strong className="text-xs text-slate-900 block">Regular Daily Physical Activity</strong>
-                    <span className="text-2xs text-slate-500">At least 30 minutes of walking, farming, or active exercise</span>
+                    <strong className="text-xs text-slate-900 block">{t('wizActivityTitle')}</strong>
+                    <span className="text-2xs text-slate-500">{t('wizActivitySub')}</span>
                   </div>
                   <input type="checkbox" checked={formData.activeLifestyle} onChange={() => {}} className="w-4 h-4" />
                 </div>
@@ -519,9 +519,9 @@ export default function GuidedScreeningWizard({
           {currentStep === 6 && (
             <div className="space-y-5 max-w-2xl mx-auto">
               <div className="text-center mb-4">
-                <span className="text-2xs font-bold text-sky-700 uppercase tracking-wider block">Decision Support Result</span>
-                <h3 className="text-xl font-bold text-slate-900">Clinical Risk Stratification</h3>
-                <p className="text-xs text-slate-500">AHA & ADA Guideline-Aligned Risk Evaluation</p>
+                <span className="text-2xs font-bold text-sky-700 uppercase tracking-wider block">{t('wizStep6Eyebrow')}</span>
+                <h3 className="text-xl font-bold text-slate-900">{t('wizStep6Title')}</h3>
+                <p className="text-xs text-slate-500">{t('wizStep6Sub')}</p>
               </div>
 
               {/* Overall Risk Card with Traffic Light Indicator */}
@@ -532,13 +532,13 @@ export default function GuidedScreeningWizard({
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="text-2xs uppercase font-bold text-slate-600">Stratified Risk Tier</span>
+                      <span className="text-2xs uppercase font-bold text-slate-600">{t('wizRiskTierLabel')}</span>
                       <span className={`badge ${overallRisk === 'Critical' ? 'badge-risk-critical' : overallRisk === 'High' ? 'badge-risk-high' : overallRisk === 'Moderate' ? 'badge-risk-moderate' : 'badge-risk-low'} text-3xs`}>
-                        {overallRisk}
+                        {t(`risk_${overallRisk.toLowerCase()}`) || overallRisk}
                       </span>
                     </div>
                     <div className={`text-2xl font-extrabold ${riskTheme.text} mt-0.5`}>
-                      {overallRisk} Risk
+                      {t(`risk_${overallRisk.toLowerCase()}`) || overallRisk}
                     </div>
                     <p className="text-xs text-slate-700 mt-1 max-w-md">
                       {evaluation.whyThisResult}
@@ -546,9 +546,9 @@ export default function GuidedScreeningWizard({
                   </div>
                 </div>
                 <div className="text-right">
-                  <span className="badge badge-neutral text-2xs font-mono">Confidence: {evaluation.confidenceScore}%</span>
+                  <span className="badge badge-neutral text-2xs font-mono">{t('testLabConfidence')}: {evaluation.confidenceScore}%</span>
                   <div className="text-xs font-semibold text-slate-600 mt-1">
-                    Follow-up: <strong>{evaluation.followUpDays} Days</strong>
+                    {t('wizFollowUpLabel')}: <strong>{evaluation.followUpDays} {t('daysLabel')}</strong>
                   </div>
                 </div>
               </div>
@@ -558,7 +558,7 @@ export default function GuidedScreeningWizard({
                 <div className="p-4 rounded-xl border border-slate-200 bg-white space-y-2">
                   <div className="flex justify-between items-center">
                     <strong className="text-xs text-slate-900 flex items-center gap-1.5">
-                      <Heart size={16} className="text-sky-600" /> Hypertension Risk
+                      <Heart size={16} className="text-sky-600" /> {t('wizHtnRiskTitle')}
                     </strong>
                     <span className="text-xs font-bold text-sky-700">{evaluation.hypertension?.riskScore}%</span>
                   </div>
@@ -574,7 +574,7 @@ export default function GuidedScreeningWizard({
                 <div className="p-4 rounded-xl border border-slate-200 bg-white space-y-2">
                   <div className="flex justify-between items-center">
                     <strong className="text-xs text-slate-900 flex items-center gap-1.5">
-                      <Activity size={16} className="text-amber-600" /> Diabetes Risk
+                      <Activity size={16} className="text-amber-600" /> {t('wizDiabetesRiskTitle')}
                     </strong>
                     <span className="text-xs font-bold text-amber-700">{evaluation.diabetes?.riskScore}%</span>
                   </div>
@@ -591,7 +591,7 @@ export default function GuidedScreeningWizard({
               {/* Key Contributing Factors */}
               <div className="card-box p-4 bg-slate-50 space-y-3">
                 <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                  <Sparkles size={16} className="text-sky-600" /> Key Contributing Clinical Factors
+                  <Sparkles size={16} className="text-sky-600" /> {t('wizKeyFactorsTitle')}
                 </h4>
 
                 <div className="space-y-2">
@@ -616,13 +616,14 @@ export default function GuidedScreeningWizard({
             <div className="space-y-5 max-w-xl mx-auto text-center">
               <div>
                 <CheckCircle2 size={40} className="text-emerald-600 mx-auto mb-2" />
-                <h3 className="text-xl font-bold text-slate-900">Step 7: Recommended Clinical Actions</h3>
-                <p className="text-xs text-slate-500 mt-1">Select appropriate community follow-up for {formData.name || 'this patient'}.</p>
+                <h3 className="text-xl font-bold text-slate-900">{t('wizStep7Title')}</h3>
+                <p className="text-xs text-slate-500 mt-1">{t('wizStep7Sub').replace('{name}', formData.name || t('wizThisPatient'))}</p>
               </div>
 
               <div className="space-y-3 text-left">
                 {isHighRisk && (
                   <button 
+                    type="button"
                     className="w-full p-4 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 transition-colors flex justify-between items-center text-left"
                     onClick={() => {
                       const finalRecord = { ...formData, evaluation, name: formData.name.trim() || `Patient ${formData.id}` };
@@ -632,15 +633,16 @@ export default function GuidedScreeningWizard({
                   >
                     <div>
                       <strong className="text-xs text-rose-900 block flex items-center gap-1">
-                        <Hospital size={16} /> Generate Urgent Hospital Referral
+                        <Hospital size={16} /> {t('wizUrgentReferralTitle')}
                       </strong>
-                      <span className="text-2xs text-rose-700">Routes patient record to District Hospital Doctor triage queue</span>
+                      <span className="text-2xs text-rose-700">{t('wizUrgentReferralSub')}</span>
                     </div>
                     <ArrowRight size={16} className="text-rose-600" />
                   </button>
                 )}
 
                 <button 
+                  type="button"
                   className="w-full p-4 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 transition-colors flex justify-between items-center text-left"
                   onClick={() => {
                     const finalRecord = { ...formData, evaluation, name: formData.name.trim() || `Patient ${formData.id}` };
@@ -650,22 +652,23 @@ export default function GuidedScreeningWizard({
                 >
                   <div>
                     <strong className="text-xs text-emerald-900 block flex items-center gap-1">
-                      <BookOpen size={16} /> Conduct ThinkLets Counselling Session
+                      <BookOpen size={16} /> {t('wizCounsellingTitle')}
                     </strong>
-                    <span className="text-2xs text-emerald-700">Deliver structured lifestyle modification guidance</span>
+                    <span className="text-2xs text-emerald-700">{t('wizCounsellingSub')}</span>
                   </div>
                   <ArrowRight size={16} className="text-emerald-600" />
                 </button>
 
                 <button 
+                  type="button"
                   className="w-full p-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 transition-colors flex justify-between items-center text-left"
                   onClick={handleCompleteScreening}
                 >
                   <div>
                     <strong className="text-xs text-slate-900 block flex items-center gap-1">
-                      <Save size={16} /> Save Record & Return to Dashboard
+                      <Save size={16} /> {t('wizSaveReturnTitle')}
                     </strong>
-                    <span className="text-2xs text-slate-500">Record will be saved to local EMR registry</span>
+                    <span className="text-2xs text-slate-500">{t('wizSaveReturnSub')}</span>
                   </div>
                   <ArrowRight size={16} className="text-slate-400" />
                 </button>
@@ -677,29 +680,32 @@ export default function GuidedScreeningWizard({
         {/* Wizard Footer Controls */}
         <div className="wizard-footer px-6 py-4 border-t border-slate-200 bg-slate-50 flex justify-between items-center">
           <button 
+            type="button"
             className="btn btn-secondary text-xs" 
             onClick={() => {
               if (currentStep > 1) setCurrentStep(currentStep - 1);
               else onClose();
             }}
           >
-            <ArrowLeft size={14} /> {currentStep === 1 ? 'Cancel' : 'Back'}
+            <ArrowLeft size={14} /> {currentStep === 1 ? t('cancelBtn') : t('backBtn')}
           </button>
 
           <div className="flex gap-2">
             {currentStep < 7 ? (
               <button 
+                type="button"
                 className="btn btn-primary text-xs font-bold" 
                 onClick={() => setCurrentStep(currentStep + 1)}
               >
-                Continue <ArrowRight size={14} />
+                {t('continueBtn')} <ArrowRight size={14} />
               </button>
             ) : (
               <button 
+                type="button"
                 className="btn btn-primary text-xs font-bold bg-emerald-600 hover:bg-emerald-700"
                 onClick={handleCompleteScreening}
               >
-                Complete Screening
+                {t('wizCompleteBtn')}
               </button>
             )}
           </div>

@@ -3,7 +3,7 @@ import { Languages, ChevronDown, Check } from 'lucide-react';
 import { useLanguage } from './LanguageContext';
 
 export default function LanguageSwitcher({ variant = 'compact' }) {
-  const { language, setLanguage, languages } = useLanguage();
+  const { language, setLanguage, languages, t } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef(null);
 
@@ -21,10 +21,10 @@ export default function LanguageSwitcher({ variant = 'compact' }) {
 
   if (variant === 'segmented') {
     return (
-      <div 
+      <div
         className="inline-flex items-center p-1 bg-slate-100 rounded-lg border border-slate-200 gap-1"
         role="group"
-        aria-label="Select language"
+        aria-label={t('selectLanguage')}
       >
         {languages.map(l => (
           <button
@@ -32,12 +32,11 @@ export default function LanguageSwitcher({ variant = 'compact' }) {
             type="button"
             onClick={() => setLanguage(l.code)}
             aria-pressed={language === l.code}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all flex items-center justify-center ${
-              language === l.code
-                ? 'bg-white text-sky-700 shadow-sm border border-slate-200'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
-            }`}
-            style={{ minHeight: '38px', minWidth: '48px' }}
+            className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all flex items-center justify-center ${language === l.code
+              ? 'bg-white text-sky-700 shadow-sm border border-slate-200'
+              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
+              }`}
+            style={{ minHeight: '48px', minWidth: '48px' }}
           >
             {l.native}
           </button>
@@ -53,9 +52,9 @@ export default function LanguageSwitcher({ variant = 'compact' }) {
         onClick={() => setIsOpen(!isOpen)}
         aria-expanded={isOpen}
         aria-haspopup="listbox"
-        aria-label={`Language selector. Current language: ${current.label}`}
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-all shadow-xs"
-        style={{ minHeight: '40px' }}
+        aria-label={t('selectLanguage')}
+        className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-all shadow-xs flex-shrink-0"
+        style={{ minHeight: '48px', minWidth: '48px' }}
       >
         <Languages size={15} className="text-sky-600 flex-shrink-0" />
         <span className="font-bold">{current.native}</span>
@@ -64,10 +63,10 @@ export default function LanguageSwitcher({ variant = 'compact' }) {
       </button>
 
       {isOpen && (
-        <div 
+        <div
           className="absolute right-0 mt-1.5 w-48 rounded-xl bg-white shadow-xl border border-slate-200 py-1.5 z-50 animate-in fade-in zoom-in-95"
           role="listbox"
-          aria-label="Available languages"
+          aria-label={t('selectLanguage')}
         >
           {languages.map(l => {
             const isSelected = language === l.code;
@@ -81,9 +80,8 @@ export default function LanguageSwitcher({ variant = 'compact' }) {
                   setLanguage(l.code);
                   setIsOpen(false);
                 }}
-                className={`w-full px-3.5 py-2.5 text-left text-xs flex items-center justify-between transition-colors ${
-                  isSelected ? 'bg-sky-50 text-sky-700 font-bold' : 'text-slate-700 hover:bg-slate-50'
-                }`}
+                className={`w-full px-3.5 py-2.5 text-left text-xs flex items-center justify-between transition-colors ${isSelected ? 'bg-sky-50 text-sky-700 font-bold' : 'text-slate-700 hover:bg-slate-50'
+                  }`}
                 style={{ minHeight: '44px' }}
               >
                 <div>

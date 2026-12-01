@@ -397,12 +397,12 @@ export default function AppShell({
           {onOpenAiCopilot && (
             <button
               type="button"
-              className="btn btn-secondary text-xs py-1 px-2.5 flex items-center gap-1.5"
+              className="btn btn-secondary text-xs py-1 px-2.5 flex items-center gap-1.5 shell-ai-copilot-btn"
               onClick={onOpenAiCopilot}
               title={t('aiCopilotTitle')}
               aria-label={t('aiCopilotBtn')}
             >
-              <Sparkles size={14} className="text-sky-600" aria-hidden="true" />
+              <Sparkles size={14} className="text-sky-600 flex-shrink-0" aria-hidden="true" />
               <span>{t('aiCopilotBtn')}</span>
             </button>
           )}

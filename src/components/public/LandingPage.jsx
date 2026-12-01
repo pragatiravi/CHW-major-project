@@ -112,6 +112,9 @@ export default function LandingPage({
                   {t('signInToWorkspace')}
                 </button>
               </div>
+              <div className="mt-4">
+                <LanguageSwitcher variant="segmented" />
+              </div>
             </div>
 
             {/* Right Column: Real Product Visual Mockup */}

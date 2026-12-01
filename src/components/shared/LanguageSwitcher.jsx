@@ -13,8 +13,17 @@ export default function LanguageSwitcher({ variant = 'compact' }) {
         setIsOpen(false);
       }
     }
+    function handleKeyDown(e) {
+      if (e.key === 'Escape') {
+        setIsOpen(false);
+      }
+    }
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, []);
 
   const current = languages.find(l => l.code === language) || languages[0];
@@ -22,7 +31,7 @@ export default function LanguageSwitcher({ variant = 'compact' }) {
   if (variant === 'segmented') {
     return (
       <div
-        className="inline-flex items-center p-1 bg-slate-100 rounded-lg border border-slate-200 gap-1"
+        className="lang-switcher-segmented"
         role="group"
         aria-label={t('selectLanguage')}
       >
@@ -32,11 +41,7 @@ export default function LanguageSwitcher({ variant = 'compact' }) {
             type="button"
             onClick={() => setLanguage(l.code)}
             aria-pressed={language === l.code}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all flex items-center justify-center ${language === l.code
-              ? 'bg-white text-sky-700 shadow-sm border border-slate-200'
-              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
-              }`}
-            style={{ minHeight: '48px', minWidth: '48px' }}
+            className={`lang-switcher-seg-btn ${language === l.code ? 'is-active' : ''}`}
           >
             {l.native}
           </button>
@@ -46,25 +51,24 @@ export default function LanguageSwitcher({ variant = 'compact' }) {
   }
 
   return (
-    <div className="relative inline-block text-left" ref={containerRef}>
+    <div className="lang-switcher relative inline-block text-left" ref={containerRef}>
       <button
         type="button"
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={() => setIsOpen(prev => !prev)}
         aria-expanded={isOpen}
         aria-haspopup="listbox"
         aria-label={t('selectLanguage')}
-        className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-all shadow-xs flex-shrink-0"
-        style={{ minHeight: '48px', minWidth: '48px' }}
+        className="lang-switcher-btn"
       >
-        <Languages size={15} className="text-sky-600 flex-shrink-0" />
+        <Languages size={15} className="text-sky-600 flex-shrink-0" aria-hidden="true" />
         <span className="font-bold">{current.native}</span>
-        <span className="text-slate-400 font-normal">({current.code.toUpperCase()})</span>
-        <ChevronDown size={13} className={`text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+        <span className="lang-switcher-code">({current.code.toUpperCase()})</span>
+        <ChevronDown size={13} className={`lang-switcher-caret ${isOpen ? 'is-open' : ''}`} aria-hidden="true" />
       </button>
 
       {isOpen && (
         <div
-          className="absolute right-0 mt-1.5 w-48 rounded-xl bg-white shadow-xl border border-slate-200 py-1.5 z-50 animate-in fade-in zoom-in-95"
+          className="lang-switcher-menu"
           role="listbox"
           aria-label={t('selectLanguage')}
         >
@@ -80,15 +84,13 @@ export default function LanguageSwitcher({ variant = 'compact' }) {
                   setLanguage(l.code);
                   setIsOpen(false);
                 }}
-                className={`w-full px-3.5 py-2.5 text-left text-xs flex items-center justify-between transition-colors ${isSelected ? 'bg-sky-50 text-sky-700 font-bold' : 'text-slate-700 hover:bg-slate-50'
-                  }`}
-                style={{ minHeight: '44px' }}
+                className={`lang-switcher-option ${isSelected ? 'is-active' : ''}`}
               >
-                <div>
-                  <span className="block text-xs font-bold">{l.native}</span>
-                  <span className="text-3xs text-slate-500">{l.label}</span>
+                <div className="lang-switcher-option-labels">
+                  <span className="lang-switcher-native">{l.native}</span>
+                  <span className="lang-switcher-latin">{l.label}</span>
                 </div>
-                {isSelected && <Check size={14} className="text-sky-600 flex-shrink-0" />}
+                {isSelected && <Check size={14} className="text-sky-600 flex-shrink-0" aria-hidden="true" />}
               </button>
             );
           })}

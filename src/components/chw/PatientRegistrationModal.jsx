@@ -5,6 +5,7 @@ import { useToast } from '../shared/ToastContainer';
 import VoiceInputButton from '../shared/VoiceInputButton';
 import { parseSpokenBloodPressure } from '../../lib/speech/speechRecognition';
 import { useLanguage } from '../shared/LanguageContext';
+import AIClinicalPanel from '../shared/AIClinicalPanel';
 
 export default function PatientRegistrationModal({ onClose, onSavePatient, initialData = null, currentUser = null }) {
   const { t } = useLanguage();
@@ -306,6 +307,18 @@ export default function PatientRegistrationModal({ onClose, onSavePatient, initi
               ))}
             </div>
           </div>
+
+          {/* AI Pre-Save Clinical Check */}
+          <AIClinicalPanel
+            task="screening_copilot"
+            payload={{ patient: formData }}
+            title={t('aiRegCopilotTitle')}
+            subtitle={t('aiRegCopilotSub')}
+            currentUser={currentUser}
+            compact={true}
+            allowFollowUp={false}
+            analysisKey={`reg-${formData.systolic}-${formData.diastolic}-${formData.glucose}-${formData.symptoms.length}`}
+          />
 
           {/* Footer Controls */}
           <div className="pt-4 border-t border-slate-200 flex justify-end gap-2">

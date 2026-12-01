@@ -16,6 +16,7 @@ import { exportPatientSummaryPDF } from '../../utils/pdfExport';
 import { fetchPatientVisitHistory } from '../../lib/db';
 import { useLanguage } from './LanguageContext';
 import { formatLocalizedDate } from '../../utils/localeFormat';
+import AIClinicalPanel from './AIClinicalPanel';
 
 export default function PatientDetailModal({
   patient,
@@ -26,10 +27,13 @@ export default function PatientDetailModal({
   onOpenMedicationModal,
   onDeletePatient,
   onAddReport,
-  userRole
+  userRole,
+  currentUser = null,
+  isOffline = false,
+  initialTab = 'overview'
 }) {
   const { t, language } = useLanguage();
-  const [activeTab, setActiveTab] = useState('overview'); // overview | vitals | medications | counselling | referrals | reports
+  const [activeTab, setActiveTab] = useState(initialTab); // overview | ai | vitals | medications | counselling | referrals | reports
   const [reportTitle, setReportTitle] = useState('');
   const [reportSummary, setReportSummary] = useState('');
   const [showUploadForm, setShowUploadForm] = useState(false);
@@ -90,7 +94,7 @@ export default function PatientDetailModal({
         <div className="drawer-header">
           <div className="flex items-center gap-3">
             <div className="patient-avatar-sm" style={{ width: 44, height: 44, fontSize: '1.2rem' }}>
-              {patient.name.charAt(0)}
+              {(patient.name || 'P').charAt(0)}
             </div>
             <div>
               <div className="flex items-center gap-2">
@@ -136,6 +140,13 @@ export default function PatientDetailModal({
             onClick={() => setActiveTab('overview')}
           >
             {t('pdTabOverview')}
+          </button>
+          <button
+            type="button"
+            className={`drawer-tab-btn ${activeTab === 'ai' ? 'active' : ''}`}
+            onClick={() => setActiveTab('ai')}
+          >
+            {t('aiPatientTab')}
           </button>
           <button 
             type="button"
@@ -223,7 +234,30 @@ export default function PatientDetailModal({
                   {t('pdRecommendedRecall')}: <strong>{evalData.followUpDays || 30} {t('daysLabel')}</strong>
                 </div>
               </div>
+              <AIClinicalPanel
+                task="patient_record"
+                payload={{ patient, visitHistory }}
+                title={t('aiPatientTab')}
+                currentUser={currentUser}
+                isOffline={isOffline}
+                compact={true}
+                allowFollowUp={false}
+                analysisKey={`pd-ov-${patient.id}-${visitHistory.length}`}
+              />
             </div>
+          )}
+
+          {/* AI ANALYSIS TAB */}
+          {activeTab === 'ai' && (
+            <AIClinicalPanel
+              task="patient_record"
+              payload={{ patient, visitHistory }}
+              title={t('aiPatientTab')}
+              subtitle={t('aiCopilotSubtitle')}
+              currentUser={currentUser}
+              isOffline={isOffline}
+              analysisKey={`pd-full-${patient.id}-${visitHistory.length}`}
+            />
           )}
 
           {/* TAB 2: VITALS & LONGITUDINAL TRENDS */}

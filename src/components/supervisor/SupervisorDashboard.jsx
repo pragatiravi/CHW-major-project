@@ -20,12 +20,15 @@ import { useToast } from '../shared/ToastContainer';
 import PatientDetailModal from '../shared/PatientDetailModal';
 import { fetchAllProfiles, updateProfileRoleAndStatus } from '../../lib/db/profiles';
 import { useLanguage } from '../shared/LanguageContext';
+import AIClinicalPanel from '../shared/AIClinicalPanel';
 
 export default function SupervisorDashboard({ 
   patients = [], 
   chwList = [], 
   syncLogs = [], 
-  activeSection = 'overview'
+  activeSection = 'overview',
+  currentUser = null,
+  isOffline = false
 }) {
   const { t } = useLanguage();
   const { toastSuccess, toastError } = useToast();
@@ -188,6 +191,18 @@ export default function SupervisorDashboard({
           <span className="metric-sub">{t('awaitingHospitalReviewSub') || 'In hospital triage review'}</span>
         </div>
       </div>
+      )}
+
+      {(activeTab === 'overview' || activeTab === 'analytics') && (
+        <AIClinicalPanel
+          task="supervisor_cohort"
+          payload={{ patients, chwList }}
+          title={t('aiSupervisorTitle')}
+          subtitle={t('aiSupervisorSub')}
+          currentUser={currentUser}
+          isOffline={isOffline}
+          analysisKey={`sup-${patients.length}-${activeTab}`}
+        />
       )}
 
       {/* Focused Analytics: One Primary Chart with Switcher */}

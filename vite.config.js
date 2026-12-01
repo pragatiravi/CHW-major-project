@@ -1,5 +1,6 @@
 import { Buffer } from 'node:buffer';
-import { defineConfig } from 'vite';
+import process from 'node:process';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
@@ -7,21 +8,39 @@ function vercelApiDevPlugin() {
   return {
     name: 'vercel-api-dev-middleware',
     configureServer(server) {
+      const env = loadEnv(server.config.mode || 'development', process.cwd(), '');
+      for (const [k, v] of Object.entries(env)) {
+        if (!process.env[k]) process.env[k] = v;
+      }
+
       server.middlewares.use(async (req, res, next) => {
-        if (req.url && (req.url === '/api/chat' || req.url.startsWith('/api/chat?')) && req.method === 'POST') {
+        const cleanUrl = (req.url || '').split('?')[0];
+        const routeModuleMap = {
+          '/api/chat': '/api/chat.js',
+          '/api/analyze': '/api/analyze.js',
+          '/api/health': '/api/health.js',
+          '/api/register': '/api/register.js'
+        };
+        const targetModule = routeModuleMap[cleanUrl];
+        if (targetModule && (req.method === 'POST' || (cleanUrl === '/api/health' && req.method === 'GET'))) {
           try {
-            const chunks = [];
-            for await (const chunk of req) {
-              chunks.push(chunk);
-            }
-            const rawBody = Buffer.concat(chunks).toString();
-            try {
-              req.body = JSON.parse(rawBody || '{}');
-            } catch {
-              req.body = {};
+            if (req.method === 'POST') {
+              const chunks = [];
+              for await (const chunk of req) {
+                chunks.push(chunk);
+              }
+              const rawBody = Buffer.concat(chunks).toString();
+              try {
+                req.body = JSON.parse(rawBody || '{}');
+              } catch {
+                req.body = {};
+              }
+            } else {
+              const queryString = (req.url || '').split('?')[1] || '';
+              req.query = Object.fromEntries(new URLSearchParams(queryString));
             }
 
-            const { default: handler } = await server.ssrLoadModule('/api/chat.js');
+            const { default: handler } = await server.ssrLoadModule(targetModule);
             const customRes = {
               status(code) {
                 res.statusCode = code;
@@ -31,6 +50,13 @@ function vercelApiDevPlugin() {
                 res.setHeader(k, v);
                 return this;
               },
+              write(chunk) {
+                res.write(chunk);
+                return true;
+              },
+              end() {
+                res.end();
+              },
               json(data) {
                 res.setHeader('Content-Type', 'application/json');
                 res.end(JSON.stringify(data));
@@ -38,7 +64,7 @@ function vercelApiDevPlugin() {
             };
             await handler(req, customRes);
           } catch (err) {
-            console.error('Vite dev /api/chat error:', err);
+            console.error(`Vite dev ${cleanUrl} error:`, err);
             res.statusCode = 500;
             res.setHeader('Content-Type', 'application/json');
             res.end(JSON.stringify({ error: err.message }));

@@ -392,7 +392,7 @@ export async function restoreAuthenticatedUser() {
       if (data?.session?.user) {
         const profile = await fetchUserProfile(data.session.user.id);
         if (profile?.status === 'approved') {
-          return {
+          const restored = {
             id: data.session.user.id,
             email: data.session.user.email,
             name: profile.full_name || data.session.user.user_metadata?.full_name,
@@ -401,11 +401,23 @@ export async function restoreAuthenticatedUser() {
             subcenter: profile.subcenter,
             source: 'supabase'
           };
+          setUserEncryptionContext(restored.id);
+          try {
+            sessionStorage.setItem('chw_auth_session', JSON.stringify(restored));
+          } catch {
+            // Ignore session storage errors
+          }
+          return restored;
         }
-        // Account has been suspended, rejected, or revoked server-side
-        await supabase.auth.signOut();
-        sessionStorage.removeItem('chw_auth_session');
-        return null;
+        const isDeviceOffline = typeof navigator !== 'undefined' && !navigator.onLine;
+        if (!profile && isDeviceOffline) {
+          // Fall through to sessionStorage while offline so users aren't signed out on reload
+        } else {
+          // Account has been suspended, rejected, or revoked server-side
+          await supabase.auth.signOut();
+          sessionStorage.removeItem('chw_auth_session');
+          return null;
+        }
       }
     } catch {
       // Fall through to sessionStorage

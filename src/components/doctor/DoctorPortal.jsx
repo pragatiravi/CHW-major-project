@@ -12,6 +12,7 @@ import {
 import MedicationTrackerModal from '../chw/MedicationTrackerModal';
 import PatientDetailModal from '../shared/PatientDetailModal';
 import { useLanguage } from '../shared/LanguageContext';
+import AIClinicalPanel from '../shared/AIClinicalPanel';
 
 export default function DoctorPortal({
   patients = [],
@@ -21,6 +22,8 @@ export default function DoctorPortal({
   onAddReport,
   activeSection = 'triage',
   isLoading = false,
+  currentUser = null,
+  isOffline = false
 }) {
   const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState('pending'); // 'pending' | 'approved'
@@ -54,8 +57,8 @@ export default function DoctorPortal({
       ? sortCriticalFirst(patients.filter((patient) => (patient.medicines || []).length > 0))
       : activeTab === 'pending' ? pendingReferrals : approvedReferrals;
   const filteredList = currentList.filter(p =>
-    p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    p.id.toLowerCase().includes(searchTerm.toLowerCase())
+    (p.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (p.id || '').toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const selectedPatient = filteredList.find(p => p.id === selectedPatientId) || null;
@@ -244,7 +247,7 @@ export default function DoctorPortal({
                   {getRiskBadge(selectedPatient.evaluation?.overallRiskLevel || 'High')}
                 </div>
                 <p className="text-xs text-slate-500 mt-1">
-                  {selectedPatient.age} {t('yrsLabel')} • {selectedPatient.gender.toUpperCase()} • {t('sectorLabel')} {selectedPatient.address} • {t('contactLabel')} {selectedPatient.phone}
+                  {selectedPatient.age} {t('yrsLabel')} • {(selectedPatient.gender || 'other').toUpperCase()} • {t('sectorLabel')} {selectedPatient.address} • {t('contactLabel')} {selectedPatient.phone}
                 </p>
               </div>
 
@@ -301,6 +304,16 @@ export default function DoctorPortal({
             </div>
 
             {/* Clinical Decision Support & Key Contributing Factors */}
+            <AIClinicalPanel
+              task="doctor_triage"
+              payload={{ patient: selectedPatient }}
+              title={t('aiDoctorBriefTitle')}
+              subtitle={t('aiDoctorBriefSub')}
+              currentUser={currentUser}
+              isOffline={isOffline}
+              onInsertNotes={(notes) => setDoctorNotes(notes)}
+              analysisKey={`doc-${selectedPatient.id}-${activeSection}`}
+            />
             <div className="card-box bg-slate-50 p-4 space-y-3">
               <div className="flex justify-between items-center">
                 <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">

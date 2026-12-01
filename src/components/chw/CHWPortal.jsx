@@ -23,6 +23,8 @@ import OfflineSyncQueueModal from './OfflineSyncQueueModal';
 import NearbyHospitalsMap from '../maps/NearbyHospitalsMap';
 import PatientDetailModal from '../shared/PatientDetailModal';
 import HealthAssistantChat from '../chat/HealthAssistantChat';
+import AIClinicalPanel from '../shared/AIClinicalPanel';
+import { Sparkles } from 'lucide-react';
 import { useLanguage } from '../shared/LanguageContext';
 
 export default function CHWPortal({
@@ -54,6 +56,7 @@ export default function CHWPortal({
   const [showWizardModal, setShowWizardModal] = useState(false);
   const [selectedPatientForEdit, setSelectedPatientForEdit] = useState(null);
   const [showDetailPatient, setShowDetailPatient] = useState(null);
+  const [detailInitialTab, setDetailInitialTab] = useState('overview');
   const [showDecisionSupportPatient, setShowDecisionSupportPatient] = useState(null);
   const [showCounsellingPatient, setShowCounsellingPatient] = useState(null);
   const [showMedicationPatient, setShowMedicationPatient] = useState(null);
@@ -75,8 +78,8 @@ export default function CHWPortal({
     const risk = (p.evaluation?.overallRiskLevel || p.evaluation?.overall?.riskLevel || 'Low').toLowerCase();
     const matchesRisk = filterRisk === 'all' || risk === filterRisk.toLowerCase();
     const matchesSearch = !searchQuery || 
-      p.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-      p.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (p.name || '').toLowerCase().includes(searchQuery.toLowerCase()) || 
+      (p.id || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
       (p.address && p.address.toLowerCase().includes(searchQuery.toLowerCase()));
     return matchesRisk && matchesSearch;
   });
@@ -144,6 +147,15 @@ export default function CHWPortal({
           </div>
 
           {/* Today's Overview: 4 Compact Metrics */}
+          <AIClinicalPanel
+            task="chw_guidance"
+            payload={{ patients }}
+            title={t('aiChwCopilotTitle')}
+            subtitle={t('aiChwCopilotSub')}
+            currentUser={currentUser}
+            isOffline={isOffline}
+            analysisKey={`chw-home-${patients.length}`}
+          />
           <div className="grid-4-col gap-4">
             <div className="metric-box border-l-4 border-l-sky-600">
               <span className="metric-label">{t('assignedPatients') || 'Assigned Patients'}</span>
@@ -352,7 +364,7 @@ export default function CHWPortal({
                       >
                         <td>
                           <div className="flex items-center gap-3">
-                            <div className="patient-avatar-sm">{p.name.charAt(0)}</div>
+                            <div className="patient-avatar-sm">{(p.name || 'P').charAt(0)}</div>
                             <div>
                               <strong className="text-sm text-slate-900 hover:text-sky-600 block">{p.name}</strong>
                               <span className="text-xs text-slate-400 font-mono">ID: {p.id} • {p.phone}</span>
@@ -383,12 +395,22 @@ export default function CHWPortal({
                         </td>
 
                         <td style={{ textAlign: 'right' }}>
-                          <button 
-                            className="btn btn-secondary text-xs"
-                            onClick={(e) => { e.stopPropagation(); setShowDetailPatient(p); }}
-                          >
-                            {t('details')}
-                          </button>
+                          <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              className="btn btn-primary text-xs"
+                              onClick={(e) => { e.stopPropagation(); setDetailInitialTab('ai'); setShowDetailPatient(p); }}
+                            >
+                              <Sparkles size={13} aria-hidden="true" /> {t('aiAnalyzePatientBtn')}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-secondary text-xs"
+                              onClick={(e) => { e.stopPropagation(); setDetailInitialTab('overview'); setShowDetailPatient(p); }}
+                            >
+                              {t('details')}
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     );
@@ -597,7 +619,11 @@ export default function CHWPortal({
       {showDetailPatient && (
         <PatientDetailModal 
           patient={showDetailPatient}
-          onClose={() => setShowDetailPatient(null)}
+          initialTab={detailInitialTab}
+          currentUser={currentUser}
+          isOffline={isOffline}
+          onClose={() => { setShowDetailPatient(null); setDetailInitialTab('overview'); }}
+
           onOpenDecisionSupport={(p) => { setShowDetailPatient(null); setShowDecisionSupportPatient(p); }}
           onOpenCounselling={(p) => { setShowDetailPatient(null); setShowCounsellingPatient(p); }}
           onOpenReferral={(p) => { setShowDetailPatient(null); handleOpenReferralForm(p); }}
@@ -632,7 +658,7 @@ export default function CHWPortal({
         />
       )}
 
-      {(showSyncModal || activeTab === 'offline') && (
+      {showSyncModal && (
         <OfflineSyncQueueModal 
           onClose={() => setShowSyncModal(false)}
           offlineQueue={offlineQueue}

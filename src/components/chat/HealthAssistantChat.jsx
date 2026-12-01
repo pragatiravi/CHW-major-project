@@ -14,10 +14,24 @@ import {
   ThumbsDown,
   Copy,
   CheckCircle2,
-  RotateCcw
+  RotateCcw,
+  History,
+  Trash2,
+  Clock
 } from 'lucide-react';
 import { detectClinicalRedFlag } from '../../lib/chat/redFlagDetector';
 import { logChatInteraction } from '../../lib/chat/chatLogger';
+import {
+  saveChatMessageToHistory,
+  updateChatMessageRatingInHistory,
+  loadChatHistoryForThread,
+  archiveAndStartNewChat,
+  setActiveChatSessionId,
+  markActiveChatResumed,
+  clearThreadChatHistory,
+  getChatThreadKey,
+  getActiveChatSessionId
+} from '../../lib/ai/aiHistoryStore';
 import { speakText, stopSpeech } from '../../lib/speech/speechSynthesis';
 import VoiceInputButton from '../shared/VoiceInputButton';
 import { useLanguage } from '../shared/LanguageContext';
@@ -27,7 +41,7 @@ import { supabase } from '../../lib/supabaseClient';
 let msgCounter = 1;
 function createMessageId(prefix) {
   msgCounter += 1;
-  return `${prefix}-${msgCounter}`;
+  return `${prefix}-${Date.now()}-${msgCounter}`;
 }
 
 function getCurrentTimeStr() {
@@ -56,33 +70,84 @@ export default function HealthAssistantChat({
   onGenerateEmergencySlip = null
 }) {
   const { language, t } = useLanguage();
-  const { toastWarning } = useToast();
+  const { toastWarning, toastInfo } = useToast();
 
-  const [messages, setMessages] = useState(() => [
-    {
-      id: 'welcome',
-      sender: 'bot',
-      text: getWelcomeMessage(language),
-      timestamp: getCurrentTimeStr(),
-      source: 'system'
-    }
-  ]);
+  const threadKey = getChatThreadKey(currentUser?.id, patientContext?.id);
+  const makeWelcomeMsg = (lang) => ({
+    id: 'welcome',
+    sender: 'bot',
+    text: getWelcomeMessage(lang),
+    timestamp: getCurrentTimeStr(),
+    source: 'system'
+  });
+
+  const [messages, setMessages] = useState(() => [makeWelcomeMsg(language)]);
+  const [pastSessions, setPastSessions] = useState([]);
+  const [showHistoryPanel, setShowHistoryPanel] = useState(false);
   const [inputText, setInputText] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [isOnline, setIsOnline] = useState(() => (typeof navigator !== 'undefined' ? navigator.onLine : true));
   const [aiConnected, setAiConnected] = useState(false);
+  const activeSessionRef = useRef(getActiveChatSessionId(threadKey));
 
-  const handleClearChat = () => {
+  const persistMessage = (msg) => {
+    const nowIso = msg.created_at || new Date().toISOString();
+    saveChatMessageToHistory({
+      ...msg,
+      thread_key: threadKey,
+      session_id: activeSessionRef.current,
+      user_id: currentUser?.id || 'anon',
+      patient_id: patientContext?.id || null,
+      created_at: nowIso
+    });
+  };
+
+  const handleClearChat = async () => {
     stopSpeech();
-    setMessages([
-      {
-        id: 'welcome',
-        sender: 'bot',
-        text: getWelcomeMessage(language),
-        timestamp: getCurrentTimeStr(),
-        source: 'system'
-      }
-    ]);
+    const nextSessionId = archiveAndStartNewChat({
+      userId: currentUser?.id,
+      patientId: patientContext?.id
+    });
+    activeSessionRef.current = nextSessionId;
+    setMessages([makeWelcomeMsg(language)]);
+    const res = await loadChatHistoryForThread({
+      userId: currentUser?.id,
+      patientId: patientContext?.id,
+      currentUser,
+      isOffline: !isOnline
+    });
+    setPastSessions(res.pastSessions);
+    toastInfo(t('chatHistoryArchivedToast'));
+  };
+
+  const handleOpenPastSession = async (session) => {
+    stopSpeech();
+    setActiveChatSessionId(threadKey, session.sessionId);
+    markActiveChatResumed({ userId: currentUser?.id, patientId: patientContext?.id });
+    activeSessionRef.current = session.sessionId;
+    setMessages([makeWelcomeMsg(language), ...session.messages]);
+    setShowHistoryPanel(false);
+    const res = await loadChatHistoryForThread({
+      userId: currentUser?.id,
+      patientId: patientContext?.id,
+      currentUser,
+      isOffline: !isOnline
+    });
+    setPastSessions(res.pastSessions);
+    toastInfo(t('chatHistoryLoadedNotice'));
+  };
+
+  const handleDeleteAllHistory = async () => {
+    stopSpeech();
+    const freshSessionId = await clearThreadChatHistory({
+      userId: currentUser?.id,
+      patientId: patientContext?.id
+    });
+    activeSessionRef.current = freshSessionId;
+    setPastSessions([]);
+    setMessages([makeWelcomeMsg(language)]);
+    setShowHistoryPanel(false);
+    toastInfo(t('chatHistoryClearedToast'));
   };
   const [consentLogging, setConsentLogging] = useState(false);
   const [activeEmergencySlip, setActiveEmergencySlip] = useState(null);
@@ -104,6 +169,39 @@ export default function HealthAssistantChat({
       stopSpeech();
     };
   }, []);
+
+  // Restore persisted conversation & previous sessions on load / thread change
+  const currentUserRef = useRef(currentUser);
+  useEffect(() => {
+    currentUserRef.current = currentUser;
+  }, [currentUser]);
+
+  const userIdProp = currentUser?.id || null;
+  const userSourceProp = currentUser?.source || null;
+  const patientIdProp = patientContext?.id || null;
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.resolve().then(async () => {
+      const res = await loadChatHistoryForThread({
+        userId: userIdProp,
+        patientId: patientIdProp,
+        currentUser: currentUserRef.current,
+        isOffline: !isOnline
+      });
+      if (cancelled) return;
+      activeSessionRef.current = res.activeSessionId;
+      setPastSessions(res.pastSessions);
+      setMessages(
+        res.activeMessages.length > 0
+          ? [makeWelcomeMsg(language), ...res.activeMessages]
+          : [makeWelcomeMsg(language)]
+      );
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [userIdProp, userSourceProp, patientIdProp, language, isOnline]);
 
   // Auto-scroll chat to latest message
   useEffect(() => {
@@ -127,6 +225,7 @@ export default function HealthAssistantChat({
 
   const handleRateMessage = (msgId, rating, topic, source) => {
     setMessages(prev => prev.map(m => m.id === msgId ? { ...m, rating } : m));
+    updateChatMessageRatingInHistory(msgId, rating, threadKey);
     try {
       const feedbackLogs = JSON.parse(localStorage.getItem('chw_chat_feedback') || '[]');
       feedbackLogs.push({
@@ -150,10 +249,13 @@ export default function HealthAssistantChat({
       id: createMessageId('user'),
       sender: 'user',
       text: textToSend,
-      timestamp: getCurrentTimeStr()
+      timestamp: getCurrentTimeStr(),
+      created_at: new Date().toISOString()
     };
 
     setMessages(prev => [...prev, userMsg]);
+    markActiveChatResumed({ userId: currentUser?.id, patientId: patientContext?.id });
+    persistMessage(userMsg);
     setInputText('');
     setIsTyping(true);
     let onlineFailureCode;
@@ -179,6 +281,7 @@ export default function HealthAssistantChat({
         };
 
         setMessages(prev => [...prev, botEmergencyMsg]);
+        persistMessage({ ...botEmergencyMsg, created_at: new Date().toISOString() });
         setIsTyping(false);
 
         // Optional log if consent given
@@ -255,6 +358,11 @@ export default function HealthAssistantChat({
             if (done) break;
           }
           setIsTyping(false);
+          persistMessage({
+            ...streamedMessage,
+            text: streamedReplyRef.current,
+            created_at: new Date().toISOString()
+          });
           await logChatInteraction({ userId: currentUser?.id, language, mode: 'online', userMessage: textToSend, botResponse: streamedReplyRef.current, redFlagDetected: false, consentGiven: consentLogging });
           return;
         }
@@ -269,6 +377,7 @@ export default function HealthAssistantChat({
           };
           setMessages(prev => [...prev, botMsg]);
           setAiConnected(true);
+          persistMessage({ ...botMsg, created_at: new Date().toISOString() });
           await logChatInteraction({ userId: currentUser?.id, language, mode: 'online', userMessage: textToSend, botResponse: botMsg.text, redFlagDetected: false, consentGiven: consentLogging });
           setIsTyping(false);
           return;
@@ -347,18 +456,76 @@ export default function HealthAssistantChat({
             <Wifi size={14} className="mode-icon" />
             <span>{aiConnected ? t('chatConnected') : (isOnline ? t('chatNotConnected') : t('chatDeviceOffline'))}</span>
           </span>
+          <button
+            type="button"
+            className="chat-mode-toggle-btn"
+            onClick={() => setShowHistoryPanel(prev => !prev)}
+            aria-label={t('chatHistoryBtn')}
+            title={t('chatHistoryTitle')}
+          >
+            <History size={12} />
+            <span>{t('chatHistoryBtn')} ({pastSessions.length})</span>
+          </button>
           <button 
             type="button"
             className="chat-mode-toggle-btn"
             onClick={handleClearChat}
-            aria-label={t('clearConversationButton')}
-            title={t('chatClearTitle')}
+            aria-label={t('chatNewChatBtn')}
+            title={t('chatNewChatBtn')}
           >
             <RotateCcw size={12} />
-            <span>{t('clearConversationButton')}</span>
+            <span>{t('chatNewChatBtn')}</span>
           </button>
         </div>
       </div>
+
+      {/* Saved Previous Chat Sessions Drawer */}
+      {showHistoryPanel && (
+        <div className="p-3 bg-slate-50 border-b border-slate-200 space-y-2 max-h-56 overflow-y-auto">
+          <div className="flex justify-between items-center gap-2">
+            <strong className="text-xs text-slate-900 flex items-center gap-1.5">
+              <History size={13} className="text-sky-600" />
+              <span>{t('chatHistoryTitle')} ({pastSessions.length})</span>
+            </strong>
+            {(pastSessions.length > 0 || messages.length > 1) && (
+              <button
+                type="button"
+                className="btn btn-secondary text-3xs py-0.5 px-2 text-rose-700"
+                onClick={handleDeleteAllHistory}
+              >
+                <Trash2 size={11} />
+                <span>{t('chatHistoryDeleteAllBtn')}</span>
+              </button>
+            )}
+          </div>
+
+          {pastSessions.length === 0 ? (
+            <p className="text-2xs text-slate-500">{t('chatHistoryEmpty')}</p>
+          ) : (
+            <div className="space-y-1.5">
+              {pastSessions.map(sess => (
+                <div key={sess.sessionId} className="p-2 rounded-lg border border-slate-200 bg-white flex justify-between items-center gap-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 text-3xs text-slate-500 font-mono">
+                      <Clock size={10} />
+                      <span>{new Date(sess.lastMessageAt).toLocaleString()}</span>
+                      <span>• {sess.messageCount} {t('chatHistoryMessagesCount')}</span>
+                    </div>
+                    <p className="text-2xs text-slate-800 truncate mt-0.5">{sess.preview}</p>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-secondary text-3xs py-1 px-2 shrink-0"
+                    onClick={() => handleOpenPastSession(sess)}
+                  >
+                    {t('chatHistoryLoadBtn')}
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* 2. PROMINENT MEDICAL DISCLAIMER */}
       <div className="chat-disclaimer-banner" role="note">

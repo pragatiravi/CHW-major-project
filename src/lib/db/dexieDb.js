@@ -19,6 +19,23 @@ export class CHWDatabase extends Dexie {
       conflicts: '++id, entity, entity_id, detected_at, status',
       sync_meta: 'key, updated_at'
     });
+
+    this.version(2).stores({
+      patients: 'id, custom_id, legacy_id, name, created_by, assigned_chw, updated_at, [assigned_chw+updated_at]',
+      visits: 'id, patient_id, chw_id, visit_date, risk_level, updated_at',
+      referrals: 'id, patient_id, visit_id, hospital_name, status, updated_at',
+      prescriptions: 'id, patient_id, medicine_name, is_active, updated_at',
+      counselling_sessions: 'id, patient_id, script_id, language, updated_at',
+      follow_ups: 'id, patient_id, due_date, status, updated_at',
+      vaccinations: 'id, patient_id, vaccine_name, status, updated_at',
+      emergency_reports: 'id, patient_id, reporter_id, urgency, status, created_at',
+      inventory: 'id, item_name, category, updated_at',
+      sync_queue: '++id, entity, entity_id, operation, created_at, status',
+      conflicts: '++id, entity, entity_id, detected_at, status',
+      sync_meta: 'key, updated_at',
+      chat_messages: 'id, thread_key, session_id, user_id, patient_id, created_at',
+      ai_records: 'id, scope_key, task, user_id, patient_id, created_at'
+    });
   }
 }
 
@@ -73,6 +90,8 @@ export async function resetDemoData() {
       await demoDb.counselling_sessions.clear();
       await demoDb.sync_queue.clear();
       await demoDb.conflicts.clear();
+      if (demoDb.chat_messages) await demoDb.chat_messages.clear();
+      if (demoDb.ai_records) await demoDb.ai_records.clear();
     } catch (e) {
       console.warn('Error clearing demo DB:', e);
     }
@@ -100,21 +119,31 @@ const memoryStore = {
   counselling_sessions: new Map(),
   sync_queue: [],
   conflicts: [],
-  sync_meta: new Map()
+  sync_meta: new Map(),
+  chat_messages: new Map(),
+  ai_records: new Map()
 };
 
 let memoryQueueIdSeq = 1;
 let memoryConflictIdSeq = 1;
 
+function isAlreadyEncrypted(value) {
+  return typeof value === 'string' && (value.startsWith('{"__enc":true') || value.startsWith('b64:'));
+}
+
 /**
  * Save a patient to local IndexedDB (with encryption for phone & address)
  */
 export async function savePatientLocally(patient, userSecret = 'CHW_LOCAL_PIN') {
-  const securePatient = { ...patient };
-  if (patient.phone) {
+  const securePatient = {
+    ...patient,
+    id: patient.id || patient.custom_id,
+    custom_id: patient.custom_id || patient.id
+  };
+  if (patient.phone && !isAlreadyEncrypted(patient.phone)) {
     securePatient.phone = await encryptSensitiveData(patient.phone, userSecret);
   }
-  if (patient.address) {
+  if (patient.address && !isAlreadyEncrypted(patient.address)) {
     securePatient.address = await encryptSensitiveData(patient.address, userSecret);
   }
   securePatient.updated_at = patient.updated_at || new Date().toISOString();
@@ -125,6 +154,22 @@ export async function savePatientLocally(patient, userSecret = 'CHW_LOCAL_PIN') 
     memoryStore.patients.set(securePatient.id, securePatient);
   }
   return patient;
+}
+
+/**
+ * Remove a patient from local IndexedDB
+ */
+export async function deletePatientLocally(patientId) {
+  if (!patientId) return;
+  if (db) {
+    try {
+      await db.patients.delete(patientId);
+    } catch (err) {
+      console.warn('IndexedDB delete error:', err);
+    }
+  } else {
+    memoryStore.patients.delete(patientId);
+  }
 }
 
 /**
@@ -324,7 +369,11 @@ export async function resolveConflict(conflictId, chosenSource) {
 
     const chosenRecord = chosenSource === 'local' ? conflict.local_record : conflict.remote_record;
     if (conflict.entity === 'patients') {
-      await db.patients.put(chosenRecord);
+      await db.patients.put({
+        ...chosenRecord,
+        id: chosenRecord.id || chosenRecord.custom_id,
+        custom_id: chosenRecord.custom_id || chosenRecord.id
+      });
     }
 
     await db.conflicts.update(conflictId, {
@@ -339,7 +388,7 @@ export async function resolveConflict(conflictId, chosenSource) {
 
     const chosenRecord = chosenSource === 'local' ? conflict.local_record : conflict.remote_record;
     if (conflict.entity === 'patients') {
-      memoryStore.patients.set(chosenRecord.id, chosenRecord);
+      memoryStore.patients.set(chosenRecord.id || chosenRecord.custom_id, chosenRecord);
     }
     conflict.status = chosenSource === 'local' ? 'resolved_local' : 'resolved_remote';
     conflict.resolved_at = new Date().toISOString();

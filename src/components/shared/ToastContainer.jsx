@@ -1,10 +1,12 @@
 /* eslint-disable react-refresh/only-export-components */
 import { createContext, useContext, useState, useCallback } from 'react';
 import { CheckCircle2, AlertTriangle, AlertCircle, Info, X } from 'lucide-react';
+import { useLanguage } from './LanguageContext';
 
 const ToastContext = createContext(null);
 
 export function ToastProvider({ children }) {
+  const { t } = useLanguage();
   const [toasts, setToasts] = useState([]);
 
   const addToast = useCallback((message, type = 'info', duration = 3500) => {
@@ -13,13 +15,13 @@ export function ToastProvider({ children }) {
 
     if (duration > 0) {
       setTimeout(() => {
-        setToasts(prev => prev.filter(t => t.id !== id));
+        setToasts(prev => prev.filter(item => item.id !== id));
       }, duration);
     }
   }, []);
 
   const removeToast = useCallback((id) => {
-    setToasts(prev => prev.filter(t => t.id !== id));
+    setToasts(prev => prev.filter(item => item.id !== id));
   }, []);
 
   const toastSuccess = useCallback((msg, duration) => addToast(msg, 'success', duration), [addToast]);
@@ -31,21 +33,22 @@ export function ToastProvider({ children }) {
     <ToastContext.Provider value={{ addToast, toastSuccess, toastError, toastWarning, toastInfo, removeToast }}>
       {children}
       <div className="toast-portal-container" aria-live="polite">
-        {toasts.map(t => {
+        {toasts.map(toast => {
           let icon = <Info size={18} className="toast-icon info" />;
-          if (t.type === 'success') icon = <CheckCircle2 size={18} className="toast-icon success" />;
-          if (t.type === 'warning') icon = <AlertTriangle size={18} className="toast-icon warning" />;
-          if (t.type === 'error') icon = <AlertCircle size={18} className="toast-icon error" />;
+          if (toast.type === 'success') icon = <CheckCircle2 size={18} className="toast-icon success" />;
+          if (toast.type === 'warning') icon = <AlertTriangle size={18} className="toast-icon warning" />;
+          if (toast.type === 'error') icon = <AlertCircle size={18} className="toast-icon error" />;
 
           return (
-            <div key={t.id} className={`toast-card toast-${t.type}`} role="alert">
+            <div key={toast.id} className={`toast-card toast-${toast.type}`} role="alert">
               <div className="toast-body">
                 {icon}
-                <span className="toast-message">{t.message}</span>
+                <span className="toast-message">{toast.message}</span>
               </div>
-              <button 
-                className="toast-close-btn" 
-                onClick={() => removeToast(t.id)}
+              <button
+                type="button"
+                className="toast-close-btn"
+                onClick={() => removeToast(toast.id)}
                 aria-label={t('closeNotification')}
               >
                 <X size={14} />

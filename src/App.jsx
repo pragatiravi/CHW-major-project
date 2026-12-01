@@ -12,13 +12,15 @@ const AdminPortal = lazy(() => import('./components/admin/AdminPortal'));
 const PatientPortal = lazy(() => import('./components/patient/PatientPortal'));
 
 import NotificationsDrawer from './components/shared/NotificationsDrawer';
+import AIClinicalPanel from './components/shared/AIClinicalPanel';
+import { Sparkles, X } from 'lucide-react';
 import { ToastProvider, useToast } from './components/shared/ToastContainer';
 import { LanguageProvider, useLanguage } from './components/shared/LanguageContext';
 import ErrorBoundary from './components/shared/ErrorBoundary';
 
-import { 
-  INITIAL_CHWS, 
-  INITIAL_AUDIT_LOGS 
+import {
+  INITIAL_CHWS,
+  INITIAL_AUDIT_LOGS
 } from './data/initialData';
 import { assessPatientRisk } from './utils/predictionEngine';
 import {
@@ -37,7 +39,13 @@ import {
   saveCounsellingSession,
   logAuditEvent
 } from './lib/db';
-import { initSyncEngine, executeSync } from './lib/sync/syncEngine';
+import {
+  initSyncEngine,
+  executeSync,
+  setSyncUser,
+  setManualOfflineMode,
+  subscribeSyncStatus
+} from './lib/sync/syncEngine';
 import { getPendingSyncQueue, clearLocalDataIfClean } from './lib/db/dexieDb';
 import { addNotification, clearAllNotifications, countUnreadNotifications, deleteNotification, loadNotifications, markAllNotificationsRead, markNotificationRead, saveNotifications } from './lib/notifications/notificationStore';
 import { getNotificationPermissionState, requestNotificationPermission, showBrowserNotification } from './lib/notifications/browserNotifications';
@@ -53,6 +61,11 @@ function PortalFallback() {
   );
 }
 
+function getDefaultNavSection(role) {
+  if (role === 'doctor') return 'triage';
+  if (role === 'patient' || role === 'supervisor' || role === 'admin') return 'overview';
+  return 'home';
+}
 
 function AppContent() {
   const { toastSuccess, toastInfo, toastWarning, toastError } = useToast();
@@ -123,7 +136,12 @@ function AppContent() {
         if (!restoredUser) return;
         setCurrentUser(restoredUser);
         setUserRole(restoredUser.role);
-        setActiveNavSection(restoredUser.role === 'doctor' ? 'triage' : 'overview');
+        const urlSection = typeof window !== 'undefined'
+          ? new URLSearchParams(window.location.search).get('section')
+          : null;
+        if (!urlSection) {
+          setActiveNavSection(getDefaultNavSection(restoredUser.role));
+        }
         setCurrentView('app');
       })
       .catch(() => {})
@@ -140,17 +158,24 @@ function AppContent() {
     }
   });
 
-  const [isOffline, setIsOffline] = useState(false);
+  const [manualOffline, setManualOffline] = useState(false);
+  const [deviceOnline, setDeviceOnline] = useState(() => (typeof navigator !== 'undefined' ? navigator.onLine : true));
+  const isOffline = manualOffline || !deviceOnline;
   const [globalSearch, setGlobalSearch] = useState('');
 
   // User-scoped patient dataset
   const [patients, setPatients] = useState([]);
   const [notifications, setNotifications] = useState(() => loadNotifications(currentUser?.id));
   const [showNotificationsDrawer, setShowNotificationsDrawer] = useState(false);
+  const [showAiCopilotDrawer, setShowAiCopilotDrawer] = useState(false);
   const [notificationPermission, setNotificationPermission] = useState(getNotificationPermissionState);
   const [systemNotificationsEnabled, setSystemNotificationsEnabled] = useState(() => localStorage.getItem(`chw_system_notifications:${currentUser?.id || 'anonymous'}`) === 'true');
   const notificationsRef = useRef(notifications);
   const notificationSettingsRef = useRef({ permission: notificationPermission, enabled: systemNotificationsEnabled });
+  const currentUserRef = useRef(currentUser);
+  const isOfflineRef = useRef(isOffline);
+  const lastSyncGenerationRef = useRef(0);
+  const hydratedUserIdRef = useRef(null);
 
   useEffect(() => {
     notificationsRef.current = notifications;
@@ -158,12 +183,64 @@ function AppContent() {
   }, [notifications, notificationPermission, systemNotificationsEnabled]);
 
   useEffect(() => {
-    let active = true;
-    if (!currentUser) return;
+    currentUserRef.current = currentUser;
+    isOfflineRef.current = isOffline;
+  }, [currentUser, isOffline]);
 
-    fetchPatients(currentUser)
+  // Keep device online/offline state synchronized with browser network events
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const onBrowserOnline = () => setDeviceOnline(true);
+    const onBrowserOffline = () => setDeviceOnline(false);
+    window.addEventListener('online', onBrowserOnline);
+    window.addEventListener('offline', onBrowserOffline);
+    return () => {
+      window.removeEventListener('online', onBrowserOnline);
+      window.removeEventListener('offline', onBrowserOffline);
+    };
+  }, []);
+
+  const [chwList] = useState(INITIAL_CHWS);
+
+  const [offlineQueue, setOfflineQueue] = useState([]);
+
+  const [syncLogs, setSyncLogs] = useState(() => {
+    try {
+      const saved = localStorage.getItem('chw_sync_logs');
+      return saved ? JSON.parse(saved) : [
+        { id: 'L-9101', timestamp: '2026-06-12 09:30 AM', type: 'Daily Batch Sync', count: 2, device: 'CHW Handheld Tablet #1' },
+        { id: 'L-9102', timestamp: '2026-06-11 04:15 PM', type: 'Instant Sync', count: 1, device: 'CHW Handheld Tablet #2' }
+      ];
+    } catch {
+      return [
+        { id: 'L-9101', timestamp: '2026-06-12 09:30 AM', type: 'Daily Batch Sync', count: 2, device: 'CHW Handheld Tablet #1' },
+        { id: 'L-9102', timestamp: '2026-06-11 04:15 PM', type: 'Instant Sync', count: 1, device: 'CHW Handheld Tablet #2' }
+      ];
+    }
+  });
+
+  const [auditLogs] = useState(INITIAL_AUDIT_LOGS);
+
+  const refreshPendingQueue = async () => {
+    try {
+      const pending = await getPendingSyncQueue();
+      setOfflineQueue(Array.isArray(pending) ? pending : []);
+    } catch {
+      setOfflineQueue([]);
+    }
+  };
+
+  useEffect(() => {
+    let active = true;
+    if (!currentUser) {
+      hydratedUserIdRef.current = null;
+      return;
+    }
+
+    fetchPatients(currentUser, { forceOffline: isOfflineRef.current })
       .then((dbPatients) => {
         if (active && Array.isArray(dbPatients)) {
+          hydratedUserIdRef.current = currentUser.id;
           setPatients(dbPatients);
           const today = new Date().toISOString().slice(0, 10);
           const due = dbPatients.filter(patient => {
@@ -195,64 +272,63 @@ function AppContent() {
         if (active) setPatients([]);
       });
 
+    getPendingSyncQueue()
+      .then((pending) => {
+        if (active) setOfflineQueue(Array.isArray(pending) ? pending : []);
+      })
+      .catch(() => {
+        if (active) setOfflineQueue([]);
+      });
+
     return () => { active = false; };
   }, [currentUser, t, toastWarning]);
 
-  // Real-time synchronization engine background listeners
+  // Real-time automatic synchronization engine bound to active user
   useEffect(() => {
-    const cleanup = initSyncEngine();
+    setSyncUser(currentUser);
+    const cleanup = initSyncEngine(currentUser);
+    const unsubSync = subscribeSyncStatus((state) => {
+      refreshPendingQueue();
+      if (
+        currentUserRef.current &&
+        state.syncGeneration > lastSyncGenerationRef.current
+      ) {
+        lastSyncGenerationRef.current = state.syncGeneration;
+        fetchPatients(currentUserRef.current, { forceOffline: isOfflineRef.current })
+          .then((refreshed) => {
+            if (Array.isArray(refreshed)) {
+              setPatients(refreshed);
+            }
+          })
+          .catch(() => {});
+        if (state.lastPushedCount > 0) {
+          const newLog = {
+            id: 'L-' + Math.floor(9000 + Math.random() * 999),
+            timestamp: new Date().toLocaleString(),
+            type: 'Auto Cloud Sync',
+            count: state.lastPushedCount,
+            device: 'CHW Handheld Field App'
+          };
+          setSyncLogs(prev => [newLog, ...prev]);
+          toastSuccess(`${t('syncSuccessPrefix')} ${state.lastPushedCount} ${t('syncSuccessSuffix')}`);
+        }
+      }
+    });
     return () => {
+      if (unsubSync) unsubSync();
       if (cleanup) cleanup();
     };
-  }, []);
+  }, [currentUser, t, toastSuccess]);
 
-  const [chwList] = useState(INITIAL_CHWS);
-
-  const [offlineQueue, setOfflineQueue] = useState(() => {
-    try {
-      const saved = localStorage.getItem('chw_offline_queue');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
-
-  const [syncLogs, setSyncLogs] = useState(() => {
-    try {
-      const saved = localStorage.getItem('chw_sync_logs');
-      return saved ? JSON.parse(saved) : [
-        { id: 'L-9101', timestamp: '2026-06-12 09:30 AM', type: 'Daily Batch Sync', count: 2, device: 'CHW Handheld Tablet #1' },
-        { id: 'L-9102', timestamp: '2026-06-11 04:15 PM', type: 'Instant Sync', count: 1, device: 'CHW Handheld Tablet #2' }
-      ];
-    } catch {
-      return [
-        { id: 'L-9101', timestamp: '2026-06-12 09:30 AM', type: 'Daily Batch Sync', count: 2, device: 'CHW Handheld Tablet #1' },
-        { id: 'L-9102', timestamp: '2026-06-11 04:15 PM', type: 'Instant Sync', count: 1, device: 'CHW Handheld Tablet #2' }
-      ];
-    }
-  });
-
-  const [auditLogs] = useState(INITIAL_AUDIT_LOGS);
-
-  // Medical data loading is handled via local state only
-
-  // Sync state changes to scoped localStorage
+  // Sync state changes to scoped localStorage only after initial hydration for this user
   useEffect(() => {
-    if (!currentUser?.id) return;
+    if (!currentUser?.id || hydratedUserIdRef.current !== currentUser.id) return;
     try {
       localStorage.setItem(`chw_patients_${currentUser.id}`, JSON.stringify(patients));
     } catch (e) {
       console.error('Failed to persist scoped patients:', e);
     }
   }, [patients, currentUser?.id]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('chw_offline_queue', JSON.stringify(offlineQueue));
-    } catch (e) {
-      console.error('Failed to persist offline queue:', e);
-    }
-  }, [offlineQueue]);
 
   useEffect(() => {
     try {
@@ -323,7 +399,7 @@ function AppContent() {
     setNotifications(loadNotifications(userObj.id));
     setSystemNotificationsEnabled(localStorage.getItem(`chw_system_notifications:${userObj.id || 'anonymous'}`) === 'true');
     setUserRole(userObj.role || 'chw');
-    setActiveNavSection(userObj.role === 'doctor' ? 'triage' : (userObj.role === 'patient' ? 'overview' : (userObj.role === 'supervisor' ? 'overview' : (userObj.role === 'admin' ? 'overview' : 'home'))));
+    setActiveNavSection(getDefaultNavSection(userObj.role));
     setCurrentView('app');
     toastSuccess(`${t('welcomeBackPrefix')} ${userObj.name}!`);
     try {
@@ -364,11 +440,13 @@ function AppContent() {
     } catch (e) {
       console.error('Sign out error:', e);
     }
+    setSyncUser(null);
     setCurrentUser(null);
     setNotifications(loadNotifications(null));
     setSystemNotificationsEnabled(localStorage.getItem('chw_system_notifications:anonymous') === 'true');
     setUserRole('chw');
     setPatients([]);
+    setOfflineQueue([]);
     setActiveNavSection('home');
     setCurrentView('landing');
     setShowNotificationsDrawer(false);
@@ -381,7 +459,7 @@ function AppContent() {
   };
 
   // -------------------------------------------------------------
-  // PATIENT MUTATION HANDLERS (Connected to Database Layer)
+  // PATIENT MUTATION HANDLERS (Connected to Offline-First Database Layer)
   // -------------------------------------------------------------
   const handleSavePatient = async (patientRecord) => {
     const evaluation = assessPatientRisk(patientRecord);
@@ -391,8 +469,38 @@ function AppContent() {
       ...patientRecord,
       evaluation,
       isPriority: isHighRisk,
-      followUpDate: isHighRisk ? new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString().split('T')[0] : (patientRecord.followUpDate || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0])
+      followUpDate: isHighRisk
+        ? new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+        : (patientRecord.followUpDate || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0])
     };
+
+    // Always reflect the saved patient immediately in UI state (online & offline)
+    let savedRecord = evaluatedRecord;
+    try {
+      savedRecord = await savePatient(evaluatedRecord, currentUser, { forceOffline: isOffline });
+      await logAuditEvent(
+        'SCREENING_SAVED',
+        'visits',
+        evaluatedRecord.id,
+        `Recorded vitals encounter BP ${evaluatedRecord.systolic}/${evaluatedRecord.diastolic}`,
+        currentUser
+      );
+    } catch (err) {
+      console.error('Error saving patient to database layer:', err);
+      toastError(`${t('cloudSaveErrorPrefix')} ${err.message || ''}`);
+    }
+
+    setPatients(prev => {
+      const index = prev.findIndex(p => p.id === savedRecord.id);
+      if (index >= 0) {
+        const next = [...prev];
+        next[index] = savedRecord;
+        return next;
+      }
+      return [savedRecord, ...prev];
+    });
+
+    await refreshPendingQueue();
 
     if (isHighRisk) {
       const highRiskNotif = {
@@ -403,39 +511,22 @@ function AppContent() {
         type: 'CRITICAL_ALERT',
         read: false
       };
-      highRiskNotif.entityId = evaluatedRecord.id;
-      highRiskNotif.dedupeKey = `critical:${evaluatedRecord.id}:${new Date().toISOString().slice(0, 10)}`;
+      highRiskNotif.entityId = savedRecord.id;
+      highRiskNotif.dedupeKey = `critical:${savedRecord.id}:${new Date().toISOString().slice(0, 10)}`;
       highRiskNotif.deepLink = 'screening';
       publishNotification(highRiskNotif);
-      toastWarning(`${t('highRiskFlaggedPrefix')} ${evaluatedRecord.name} (${evaluation.overallRiskLevel})`);
+      toastWarning(`${t('highRiskFlaggedPrefix')} ${savedRecord.name} (${evaluation.overallRiskLevel})`);
+    } else if (isOffline || savedRecord.syncStatus === 'pending') {
+      if (savedRecord.syncError) {
+        toastWarning(`${t('offlineQueuedToast')} (${savedRecord.syncError})`);
+      } else {
+        toastInfo(t('offlineQueuedToast'));
+      }
     } else {
-      toastSuccess(`${t('patientSavedPrefix')} ${evaluatedRecord.name}`);
+      toastSuccess(`${t('patientSavedPrefix')} ${savedRecord.name}`);
     }
 
-    // Persist via Database Access Layer (records patient & creates a new visit row)
-    try {
-      await savePatient(evaluatedRecord, currentUser);
-      await logAuditEvent('SCREENING_SAVED', 'visits', evaluatedRecord.id, `Recorded vitals encounter BP ${evaluatedRecord.systolic}/${evaluatedRecord.diastolic}`, currentUser);
-    } catch (err) {
-      console.error('Error saving patient to database layer:', err);
-      toastError(`${t('cloudSaveErrorPrefix')} ${err.message || ''}`);
-      setOfflineQueue(prev => [evaluatedRecord, ...prev]);
-    }
-
-    if (isOffline) {
-      setOfflineQueue(prev => [evaluatedRecord, ...prev]);
-      toastInfo(t('offlineQueuedToast'));
-    } else {
-      setPatients(prev => {
-        const index = prev.findIndex(p => p.id === evaluatedRecord.id);
-        if (index >= 0) {
-          const next = [...prev];
-          next[index] = evaluatedRecord;
-          return next;
-        }
-        return [evaluatedRecord, ...prev];
-      });
-
+    if (!isOffline && savedRecord.syncStatus === 'synced') {
       const logEntry = {
         id: 'L-' + Math.floor(9000 + Math.random() * 999),
         timestamp: new Date().toLocaleString(),
@@ -450,9 +541,10 @@ function AppContent() {
   const handleDeletePatient = async (patientId) => {
     if (window.confirm(t('confirmDeletePatient'))) {
       try {
-        await deletePatient(patientId, currentUser);
+        await deletePatient(patientId, currentUser, { forceOffline: isOffline });
         await logAuditEvent('PATIENT_DELETED', 'patients', patientId, 'Patient record soft deleted', currentUser);
         setPatients(prev => prev.filter(p => p.id !== patientId));
+        await refreshPendingQueue();
         toastInfo(`${t('patientRemovedPrefix')} ${patientId}`);
       } catch (err) {
         console.error('Delete patient error:', err);
@@ -589,10 +681,11 @@ function AppContent() {
   const handleSyncOfflineData = async () => {
     try {
       toastInfo(t('syncStartedToast'));
-      const result = await executeSync(currentUser);
+      const result = await executeSync(currentUser, { bypassBackoff: true });
+      await refreshPendingQueue();
 
       if (result.success) {
-        const refreshed = await fetchPatients(currentUser);
+        const refreshed = await fetchPatients(currentUser, { forceOffline: isOffline });
         if (Array.isArray(refreshed)) {
           setPatients(refreshed);
         }
@@ -617,6 +710,17 @@ function AppContent() {
     } catch (err) {
       console.error('Sync execution failure:', err);
       toastError(`${t('syncFailedPrefix')} ${err.message || ''}`);
+    }
+  };
+
+  const handleToggleOfflineMode = () => {
+    const nextManualOffline = !manualOffline;
+    setManualOffline(nextManualOffline);
+    setManualOfflineMode(nextManualOffline);
+    if (nextManualOffline || !deviceOnline) {
+      toastWarning(t('offlineActivatedToast'));
+    } else {
+      toastSuccess(t('cloudRestoredToast'));
     }
   };
 
@@ -645,7 +749,7 @@ function AppContent() {
   // 1. PUBLIC LANDING PAGE
   if (!currentUser && currentView === 'landing') {
     return (
-      <LandingPage 
+      <LandingPage
         onNavigateToAuth={(preferredRole) => {
           if (preferredRole) setUserRole(preferredRole);
           setCurrentView('auth');
@@ -657,7 +761,7 @@ function AppContent() {
   // 2. DEDICATED AUTHENTICATION PAGE
   if (!currentUser && currentView === 'auth') {
     return (
-      <SignInPage 
+      <SignInPage
         onLogin={handleLogin}
         onAuthenticate={handleAuthenticate}
         onResetPassword={handlePasswordReset}
@@ -675,14 +779,7 @@ function AppContent() {
       userRole={userRole}
       onLogout={handleLogout}
       isOffline={isOffline}
-      toggleOffline={() => {
-        setIsOffline(!isOffline);
-        if (!isOffline) {
-          toastWarning(t('offlineActivatedToast'));
-        } else {
-          toastSuccess(t('cloudRestoredToast'));
-        }
-      }}
+      toggleOffline={handleToggleOfflineMode}
       offlineQueueCount={offlineQueue.length}
       onSyncNow={handleSyncOfflineData}
       theme={theme}
@@ -693,12 +790,13 @@ function AppContent() {
       setGlobalSearch={setGlobalSearch}
       activeNav={activeNavSection}
       setActiveNav={setActiveNavSection}
+      onOpenAiCopilot={() => setShowAiCopilotDrawer(true)}
     >
       {/* Role-Based Portal Routing with Suspense Code Splitting */}
       <Suspense fallback={<PortalFallback />}>
         {userRole === 'chw' && (
           <RoleGuard currentUser={currentUser} requiredRole="chw" onRedirect={(r) => setUserRole(r)}>
-            <CHWPortal 
+            <CHWPortal
               patients={patients}
               onSavePatient={handleSavePatient}
               onDeletePatient={handleDeletePatient}
@@ -707,7 +805,7 @@ function AppContent() {
               onSaveCounsellingSession={handleSaveCounsellingSession}
               onSaveReferral={handleSaveReferral}
               isOffline={isOffline}
-              toggleOffline={() => setIsOffline(!isOffline)}
+              toggleOffline={handleToggleOfflineMode}
               offlineQueue={offlineQueue}
               syncLogs={syncLogs}
               onSyncOfflineData={handleSyncOfflineData}
@@ -722,17 +820,19 @@ function AppContent() {
 
         {userRole === 'patient' && (
           <RoleGuard currentUser={currentUser} requiredRole="patient" onRedirect={(r) => setUserRole(r)}>
-            <PatientPortal 
-              patients={patients} 
-              onSavePatient={handleSavePatient} 
+            <PatientPortal
+              patients={patients}
+              currentUser={currentUser}
+              onSavePatient={handleSavePatient}
               activeSection={activeNavSection}
+              isOffline={isOffline}
             />
           </RoleGuard>
         )}
 
         {userRole === 'doctor' && (
           <RoleGuard currentUser={currentUser} requiredRole="doctor" onRedirect={(r) => setUserRole(r)}>
-            <DoctorPortal 
+            <DoctorPortal
               patients={patients}
               onApproveReferral={handleApproveReferral}
               onRejectReferral={handleRejectReferral}
@@ -741,27 +841,33 @@ function AppContent() {
               onSaveReferral={handleSaveReferral}
               activeSection={activeNavSection}
               isLoading={false}
+              currentUser={currentUser}
+              isOffline={isOffline}
             />
           </RoleGuard>
         )}
 
         {userRole === 'supervisor' && (
           <RoleGuard currentUser={currentUser} requiredRole="supervisor" onRedirect={(r) => setUserRole(r)}>
-            <SupervisorDashboard 
+            <SupervisorDashboard
               patients={patients}
               chwList={chwList}
               syncLogs={syncLogs}
               activeSection={activeNavSection}
+              currentUser={currentUser}
+              isOffline={isOffline}
             />
           </RoleGuard>
         )}
 
         {userRole === 'admin' && (
           <RoleGuard currentUser={currentUser} requiredRole="admin" onRedirect={(r) => setUserRole(r)}>
-            <AdminPortal 
-              auditLogs={auditLogs} 
-              patients={patients} 
+            <AdminPortal
+              auditLogs={auditLogs}
+              patients={patients}
               activeSection={activeNavSection}
+              currentUser={currentUser}
+              isOffline={isOffline}
             />
           </RoleGuard>
         )}
@@ -769,7 +875,7 @@ function AppContent() {
 
       {/* Notifications Drawer Overlay */}
       {showNotificationsDrawer && (
-        <NotificationsDrawer 
+        <NotificationsDrawer
           notifications={notifications}
           onClose={() => setShowNotificationsDrawer(false)}
           permissionState={notificationPermission}
@@ -797,6 +903,43 @@ function AppContent() {
             toastInfo(t('allNotificationsRead'));
           }}
         />
+      )}
+      {/* Global AI Copilot Drawer Overlay */}
+      {showAiCopilotDrawer && (
+        <div className="drawer-overlay" onClick={() => setShowAiCopilotDrawer(false)}>
+          <div className="drawer-panel animate-in slide-in-from-right duration-200" onClick={(e) => e.stopPropagation()}>
+            <div className="drawer-header bg-slate-900 text-white border-b border-slate-800">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-sky-500/20 text-sky-300 flex items-center justify-center">
+                  <Sparkles size={18} />
+                </div>
+                <div>
+                  <h2 className="text-base font-bold text-white leading-tight">{t('aiCopilotTitle')}</h2>
+                  <p className="text-2xs text-slate-300">{t('aiCopilotSubtitle')}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAiCopilotDrawer(false)}
+                className="btn-icon bg-slate-800 hover:bg-slate-700 text-slate-200"
+                aria-label={t('closeBtn')}
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="drawer-content space-y-4">
+              <AIClinicalPanel
+                task="global_assistant"
+                payload={{ role: userRole, section: activeNavSection, patients }}
+                title={t('aiCopilotTitle')}
+                subtitle={t('aiCopilotSubtitle')}
+                currentUser={currentUser}
+                isOffline={isOffline}
+                analysisKey={`global-${userRole}-${activeNavSection}-${patients.length}`}
+              />
+            </div>
+          </div>
+        </div>
       )}
     </AppShell>
   );

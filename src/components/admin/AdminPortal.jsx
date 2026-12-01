@@ -23,11 +23,14 @@ import PredictionTestLab from './PredictionTestLab';
 import { useToast } from '../shared/ToastContainer';
 import { fetchAllProfiles, updateProfileRoleAndStatus } from '../../lib/db/profiles';
 import { useLanguage } from '../shared/LanguageContext';
+import AIClinicalPanel from '../shared/AIClinicalPanel';
 
 export default function AdminPortal({ 
   auditLogs = INITIAL_AUDIT_LOGS, 
   patients = INITIAL_PATIENTS,
-  activeSection = 'overview'
+  activeSection = 'overview',
+  currentUser = null,
+  isOffline = false
 }) {
   const { t } = useLanguage();
   const { toastSuccess, toastError, toastInfo } = useToast();
@@ -266,6 +269,16 @@ export default function AdminPortal({
               <span className="metric-sub">{t('adminLoincValidated')}</span>
             </div>
           </div>
+
+          <AIClinicalPanel
+            task="admin_audit"
+            payload={{ patients, hospitals, thresholds: mlThresholds }}
+            title={t('aiAdminTitle')}
+            subtitle={t('aiAdminSub')}
+            currentUser={currentUser}
+            isOffline={isOffline}
+            analysisKey={`adm-an-${patients.length}-${hospitals.length}`}
+          />
 
           {/* AI CHATBOT SERVICE HEALTH & CONNECTION TESTER */}
           <div className="card-box p-5 bg-white border border-slate-200 rounded-xl space-y-4">
@@ -512,6 +525,17 @@ export default function AdminPortal({
         <div className="card-box space-y-4">
           <h3 className="text-base font-bold text-slate-900">{t('adminCdssCutoffsTitle')}</h3>
           <p className="text-xs text-slate-500">{t('adminCdssCutoffsSub')}</p>
+
+          <AIClinicalPanel
+            task="admin_audit"
+            payload={{ patients, hospitals, thresholds: mlThresholds }}
+            title={t('aiAdminTitle')}
+            subtitle={t('aiAdminSub')}
+            currentUser={currentUser}
+            isOffline={isOffline}
+            compact={true}
+            analysisKey={`adm-ml-${mlThresholds.htCrisisSystolic}-${mlThresholds.dbDiabeticGlucose}`}
+          />
 
           <div className="grid-2-col gap-4">
             <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-3">

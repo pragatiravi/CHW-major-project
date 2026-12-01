@@ -29,7 +29,8 @@ import {
   X,
   Download,
   AlertCircle,
-  MoreHorizontal
+  MoreHorizontal,
+  Sparkles
 } from 'lucide-react';
 import { useLanguage } from '../shared/LanguageContext';
 import LanguageSwitcher from '../shared/LanguageSwitcher';
@@ -54,7 +55,8 @@ export default function AppShell({
   activeNav,
   setActiveNav,
   globalSearch,
-  setGlobalSearch
+  setGlobalSearch,
+  onOpenAiCopilot
 }) {
   const { t } = useLanguage();
   const [showMobileNav, setShowMobileNav] = useState(false);
@@ -392,6 +394,18 @@ export default function AppShell({
           {/* Language Selector Dropdown */}
           <LanguageSwitcher variant="compact" />
 
+          {onOpenAiCopilot && (
+            <button
+              type="button"
+              className="btn btn-secondary text-xs py-1 px-2.5 flex items-center gap-1.5"
+              onClick={onOpenAiCopilot}
+              title={t('aiCopilotTitle')}
+              aria-label={t('aiCopilotBtn')}
+            >
+              <Sparkles size={14} className="text-sky-600" aria-hidden="true" />
+              <span>{t('aiCopilotBtn')}</span>
+            </button>
+          )}
           {/* Notifications Trigger */}
           <button 
             type="button"
@@ -442,6 +456,16 @@ export default function AppShell({
           </summary>
           <div className="shell-mobile-actions-menu">
             <LanguageSwitcher variant="compact" />
+            {onOpenAiCopilot && (
+              <button
+                type="button"
+                className="shell-icon-btn"
+                onClick={onOpenAiCopilot}
+                aria-label={t('aiCopilotBtn')}
+              >
+                <Sparkles size={16} className="text-sky-600" aria-hidden="true" />
+              </button>
+            )}
             <button
               type="button"
               className="shell-icon-btn"

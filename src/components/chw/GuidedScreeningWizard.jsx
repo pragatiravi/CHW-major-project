@@ -16,6 +16,7 @@ import { assessPatientRisk, RISK_SCORING_MODELS } from '../../utils/predictionEn
 import VoiceInputButton from '../shared/VoiceInputButton';
 import { parseSpokenBloodPressure } from '../../lib/speech/speechRecognition';
 import { useLanguage } from '../shared/LanguageContext';
+import AIClinicalPanel from '../shared/AIClinicalPanel';
 
 export default function GuidedScreeningWizard({
   patients = [],
@@ -357,7 +358,7 @@ export default function GuidedScreeningWizard({
                       >
                         <option value="random">{t('glucoseRandomShort')}</option>
                         <option value="fasting">{t('glucoseFastingShort')}</option>
-                        <option value="post_meal">{t('glucosePostMealShort')}</option>
+                        <option value="postprandial">{t('glucosePostMealShort')}</option>
                       </select>
                     </div>
                   </div>
@@ -589,6 +590,14 @@ export default function GuidedScreeningWizard({
               </div>
 
               {/* Key Contributing Factors */}
+              <AIClinicalPanel
+                task="screening_copilot"
+                payload={{ patient: { ...formData, evaluation } }}
+                title={t('aiScreeningCopilotTitle')}
+                subtitle={t('aiScreeningCopilotSub')}
+                currentUser={currentUser}
+                analysisKey={`wiz-6-${formData.systolic}-${formData.diastolic}-${formData.glucose}-${formData.symptoms.length}`}
+              />
               <div className="card-box p-4 bg-slate-50 space-y-3">
                 <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
                   <Sparkles size={16} className="text-sky-600" /> {t('wizKeyFactorsTitle')}
@@ -618,6 +627,17 @@ export default function GuidedScreeningWizard({
                 <CheckCircle2 size={40} className="text-emerald-600 mx-auto mb-2" />
                 <h3 className="text-xl font-bold text-slate-900">{t('wizStep7Title')}</h3>
                 <p className="text-xs text-slate-500 mt-1">{t('wizStep7Sub').replace('{name}', formData.name || t('wizThisPatient'))}</p>
+              </div>
+              <AIClinicalPanel
+                task="screening_copilot"
+                payload={{ patient: { ...formData, evaluation } }}
+                title={t('aiScreeningCopilotTitle')}
+                currentUser={currentUser}
+                compact={true}
+                allowFollowUp={false}
+                analysisKey={`wiz-7-${formData.systolic}-${formData.diastolic}-${formData.glucose}-${formData.symptoms.length}`}
+              />
+              <div>
               </div>
 
               <div className="space-y-3 text-left">

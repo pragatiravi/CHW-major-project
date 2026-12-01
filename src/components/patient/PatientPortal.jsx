@@ -12,8 +12,9 @@ import {
 import { useToast } from '../shared/ToastContainer';
 import HealthAssistantChat from '../chat/HealthAssistantChat';
 import { useLanguage } from '../shared/LanguageContext';
+import AIClinicalPanel from '../shared/AIClinicalPanel';
 
-export default function PatientPortal({ patientRecord, patients = [], onSavePatient, activeSection = 'overview' }) {
+export default function PatientPortal({ patientRecord, patients = [], currentUser = null, onSavePatient, activeSection = 'overview', isOffline = false }) {
   const { t } = useLanguage();
   const { toastSuccess, toastInfo, toastWarning } = useToast();
 
@@ -42,7 +43,8 @@ export default function PatientPortal({ patientRecord, patients = [], onSavePati
 
   const activeTab = activeSection || 'overview';
   const [sosTriggered, setSosTriggered] = useState(false);
-  const [medicines, setMedicines] = useState(activePatient.medicines || []);
+  const [medOverrides, setMedOverrides] = useState({});
+  const medicines = medOverrides[activePatient.id] || activePatient.medicines || [];
 
   // OCR Scanner State
   const [scanning, setScanning] = useState(false);
@@ -76,7 +78,7 @@ export default function PatientPortal({ patientRecord, patients = [], onSavePati
     const updated = medicines.map((medicine, medicineIndex) => (
       medicineIndex === index ? { ...medicine, takenToday: !medicine.takenToday } : medicine
     ));
-    setMedicines(updated);
+    setMedOverrides(prev => ({ ...prev, [activePatient.id]: updated }));
     onSavePatient?.({ ...activePatient, medicines: updated });
     if (updated[index].takenToday) {
       toastSuccess(`${t('markedTakenPrefix')} ${updated[index].name}`);
@@ -171,6 +173,18 @@ export default function PatientPortal({ patientRecord, patients = [], onSavePati
       </div>
       )}
 
+      {(activeTab === 'overview' || activeTab === 'medicines') && (
+        <AIClinicalPanel
+          task="patient_coach"
+          payload={{ patient: { ...activePatient, medicines } }}
+          title={t('aiPatientCoachTitle')}
+          subtitle={t('aiPatientCoachSub')}
+          currentUser={currentUser}
+          isOffline={isOffline}
+          analysisKey={`pat-${activePatient.id}-${takenCount}`}
+        />
+      )}
+
       {/* Main Sections: Daily Medicines & Care Pathway */}
       {(activeTab === 'overview' || activeTab === 'medicines' || activeTab === 'chatbot') && (
       <div className={activeTab === 'overview' ? 'grid-2-col gap-6' : 'space-y-6'}>
@@ -227,7 +241,7 @@ export default function PatientPortal({ patientRecord, patients = [], onSavePati
         {/* Shared Health Assistant Chat (Online AI + Offline KB + Red Flag Safety) */}
         {activeTab !== 'medicines' && (
           <HealthAssistantChat 
-            currentUser={{ id: activePatient?.id || 'patient-user', role: 'patient' }}
+            currentUser={{ ...(currentUser || {}), id: currentUser?.id || activePatient?.id || 'patient-user', role: 'patient' }}
             patientContext={activePatient}
             embedded={true}
           />

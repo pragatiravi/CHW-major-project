@@ -33,7 +33,7 @@ function saveLocalProfiles(profiles) {
 export async function fetchUserProfile(userId) {
   if (!userId) return null;
 
-  if (isSupabaseConfigured && supabase) {
+  if (isSupabaseConfigured && supabase && (typeof navigator === 'undefined' || navigator.onLine)) {
     try {
       const { data, error } = await supabase
         .from('profiles')
@@ -41,7 +41,19 @@ export async function fetchUserProfile(userId) {
         .eq('id', userId)
         .single();
 
-      if (!error && data) return data;
+      if (!error && data) {
+        try {
+          const cached = getLocalProfiles();
+          const idx = cached.findIndex(p => p.id === userId);
+          const next = idx >= 0
+            ? cached.map((p, i) => (i === idx ? { ...p, ...data } : p))
+            : [data, ...cached];
+          saveLocalProfiles(next);
+        } catch {
+          // Ignore cache write errors
+        }
+        return data;
+      }
     } catch (err) {
       console.warn('Supabase fetchUserProfile error:', err);
     }
@@ -55,7 +67,7 @@ export async function fetchUserProfile(userId) {
  * Fetch all profiles (Admin only)
  */
 export async function fetchAllProfiles() {
-  if (isSupabaseConfigured && supabase) {
+  if (isSupabaseConfigured && supabase && (typeof navigator === 'undefined' || navigator.onLine)) {
     try {
       const { data, error } = await supabase
         .from('profiles')
